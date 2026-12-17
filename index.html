@@ -76,12 +76,12 @@ button:disabled{opacity:.4;cursor:default}
 .view.on:not(#v-home){animation:drawerIn .26s ease-out;transform-origin:var(--ox,50%) var(--oy,50%)}
 @keyframes drawerIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
 #v-home{padding:0}
-#bg{position:absolute;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);filter:blur(3.5px) brightness(1.05) saturate(1.35)}
-#v-home::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,rgba(1,4,14,0) 45%,rgba(1,4,14,.5) 100%);pointer-events:none}
+#bg{position:absolute;inset:0;width:100%;height:100%;filter:blur(1.1px) brightness(.92) saturate(1.3)}
+#v-home::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,rgba(1,4,14,.12) 40%,rgba(1,4,14,.5) 100%);pointer-events:none}
 #brain{position:absolute;inset:0;width:100%;height:100%}
 .hud{position:absolute;inset:0;display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr) minmax(240px,320px);gap:14px;padding:14px 16px;pointer-events:none}
 .hcol{display:flex;flex-direction:column;gap:12px;min-height:0;filter:drop-shadow(0 0 10px rgba(56,150,255,.32))}
-.hp{flex:1;position:relative;pointer-events:auto;cursor:pointer;color:#eef8ff;background:linear-gradient(165deg,rgba(28,86,225,.17),rgba(5,17,58,.3));-webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px);border:1px solid rgba(110,185,255,.9);padding:11px 13px;display:flex;flex-direction:column;gap:7px;min-height:0;overflow:hidden;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));box-shadow:inset 0 0 28px rgba(56,150,255,.16),inset 0 1px 0 rgba(200,235,255,.5);transition:transform .15s,background .15s;animation:holo 5.5s ease-in-out infinite}
+.hp{flex:1;position:relative;pointer-events:auto;cursor:pointer;color:#eef8ff;background:linear-gradient(165deg,rgba(20,66,190,.3),rgba(3,12,44,.55));-webkit-backdrop-filter:blur(7px) brightness(.8);backdrop-filter:blur(7px) brightness(.8);border:1px solid rgba(110,185,255,.9);padding:11px 13px;display:flex;flex-direction:column;gap:7px;min-height:0;overflow:hidden;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));box-shadow:inset 0 0 28px rgba(56,150,255,.16),inset 0 1px 0 rgba(200,235,255,.5);transition:transform .15s,background .15s;animation:holo 5.5s ease-in-out infinite}
 .hcol .hp:nth-child(2){animation-delay:-1.8s}.hcol .hp:nth-child(3){animation-delay:-3.4s}
 @keyframes holo{0%,100%{opacity:1}46%{opacity:.97}48%{opacity:.9}50%{opacity:.98}}
 .hp::before{content:"";position:absolute;left:0;top:0;width:46px;height:3px;background:var(--cy);box-shadow:0 0 10px var(--cy)}
@@ -1195,17 +1195,34 @@ hudEl.addEventListener("click",function(e){
 });
 /* 뒤 배경: 초점이 나간 밤 풍경(빛망울, 멀리 선 기둥들, 바닥 격자). 한 번만 그리고 CSS로 흐리게·어둡게 눌러 앞의 홀로그램이 또렷해 보이게 한다. */
 function drawBg(){
-  var cv=$("bg"), w=Math.max(320,Math.round(BW/2)), h=Math.max(200,Math.round(BH/2)), c=cv.getContext("2d"), a=7, i, x, y, r, g;
+  var cv=$("bg"), q=Math.min(1.5,window.devicePixelRatio||1), w=Math.max(480,Math.round(BW*q)), h=Math.max(300,Math.round(BH*q)), c=cv.getContext("2d"), a=11, i, k, x, y, r, g;
   function rnd(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}
   cv.width=w;cv.height=h;
-  g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"#020726");g.addColorStop(.55,"#06184e");g.addColorStop(.56,"#04101f");g.addColorStop(1,"#01050b");c.fillStyle=g;c.fillRect(0,0,w,h);
-  var hz=h*.56;
-  for(i=0;i<34;i++){x=rnd()*w;var bw=w*(.02+rnd()*.05), bh=h*(.12+rnd()*.42);c.fillStyle="rgba("+Math.round(6+rnd()*10)+","+Math.round(22+rnd()*34)+","+Math.round(90+rnd()*90)+","+(.5+rnd()*.4)+")";c.fillRect(x,hz-bh,bw,bh);
-    for(y=hz-bh+4;y<hz-4;y+=5+rnd()*6)if(rnd()<.5){c.fillStyle=rnd()<.8?"rgba(120,200,255,.55)":"rgba(255,200,130,.5)";c.fillRect(x+rnd()*bw*.8,y,2,2)}}
-  c.strokeStyle="rgba(56,150,255,.35)";c.lineWidth=1;
-  for(i=-14;i<=14;i++){c.beginPath();c.moveTo(w/2+i*w*.012,hz);c.lineTo(w/2+i*w*.16,h);c.stroke()}
-  for(i=1;i<9;i++){y=hz+(h-hz)*Math.pow(i/9,1.9);c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}
-  for(i=0;i<46;i++){x=rnd()*w;y=hz-h*.3+rnd()*h*.62;r=h*(.012+rnd()*.05);var warm=rnd()<.22;g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,warm?"rgba(255,190,120,.5)":"rgba(110,200,255,.5)");g.addColorStop(.7,warm?"rgba(255,170,90,.22)":"rgba(50,120,255,.24)");g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,6.2832);c.fill()}
+  var vx=w/2, hz=h*.56, u=h/100;
+  g=c.createLinearGradient(0,0,0,hz);g.addColorStop(0,"#010414");g.addColorStop(1,"#0a2a78");c.fillStyle=g;c.fillRect(0,0,w,hz);
+  g=c.createRadialGradient(vx,hz,0,vx,hz,w*.42);g.addColorStop(0,"rgba(120,190,255,.55)");g.addColorStop(.35,"rgba(40,110,255,.22)");g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.fillRect(0,0,w,hz);
+  // 멀리 보이는 건물들
+  for(i=0;i<26;i++){x=vx+(rnd()-.5)*w*.5;var bw=u*(2+rnd()*4), bh=u*(6+rnd()*20);c.fillStyle="rgba(6,20,70,.95)";c.fillRect(x,hz-bh,bw,bh);
+    c.fillStyle="rgba(140,200,255,.7)";for(k=0;k<bh/u*1.2;k++)if(rnd()<.5)c.fillRect(x+rnd()*(bw-u*.4),hz-bh+rnd()*bh,u*.35,u*.35)}
+  // 길 양쪽 건물: 가장자리로 갈수록 크고 가깝다
+  function side(dir){
+    for(i=7;i>=0;i--){
+      var t=i/7, near=1-t, bx=vx+dir*(w*.06+near*near*w*.5), bw2=u*(7+near*26), top=hz-u*(16+near*near*62), x0=dir>0?bx:bx-bw2, cols=Math.max(3,Math.round(bw2/(u*(1.6+near*1.6)))), rows=Math.max(5,Math.round((hz-top)/(u*(2+near*2)))), cw=bw2/cols, rh=(hz-top)/rows, cc, rr;
+      c.fillStyle="rgb("+Math.round(3+near*5)+","+Math.round(10+near*14)+","+Math.round(38+near*46)+")";c.fillRect(x0,top,bw2,hz-top+u);
+      c.fillStyle="rgba(60,130,255,.35)";c.fillRect(dir>0?x0:x0+bw2-u*.3,top,u*.3,hz-top);
+      for(cc=0;cc<cols;cc++)for(rr=0;rr<rows;rr++){var v=rnd();if(v<.4){c.globalAlpha=1-near*.55;c.fillStyle=v<.05?"rgba(255,205,140,.85)":v<.2?"rgba(190,225,255,.85)":"rgba(70,140,255,.6)";c.fillRect(x0+cc*cw+cw*.22,top+rr*rh+rh*.25,cw*.56,rh*.5);c.globalAlpha=1}}
+    }
+  }
+  side(-1);side(1);
+  // 젖은 길
+  g=c.createLinearGradient(0,hz,0,h);g.addColorStop(0,"#0b2c7a");g.addColorStop(.25,"#051646");g.addColorStop(1,"#01040f");c.fillStyle=g;c.fillRect(0,hz,w,h-hz);
+  for(i=0;i<70;i++){x=rnd()*w;var len=u*(6+rnd()*34), warm=rnd()<.2;g=c.createLinearGradient(0,hz,0,hz+len);g.addColorStop(0,warm?"rgba(255,190,120,.4)":"rgba(110,180,255,.42)");g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.fillRect(x,hz,u*(.4+rnd()*1.6),len)}
+  c.strokeStyle="rgba(120,185,255,.5)";c.lineWidth=Math.max(1,u*.18);
+  [-1,1].forEach(function(d){c.beginPath();c.moveTo(vx+d*w*.012,hz);c.lineTo(vx+d*w*.62,h);c.stroke()});
+  c.strokeStyle="rgba(200,230,255,.6)";for(i=0;i<9;i++){var t0=Math.pow(i/9,2.2), t1=Math.pow((i+.45)/9,2.2);c.lineWidth=Math.max(1,u*(.1+t1*.9));c.beginPath();c.moveTo(vx,hz+(h-hz)*t0);c.lineTo(vx,hz+(h-hz)*t1);c.stroke()}
+  // 가로등과 빛망울
+  for(i=0;i<8;i++){k=i/7;[-1,1].forEach(function(d){x=vx+d*(w*.05+k*k*w*.4);y=hz-u*(3+k*k*20);r=u*(.5+k*2.2);g=c.createRadialGradient(x,y,0,x,y,r*3);g.addColorStop(0,"rgba(235,245,255,.95)");g.addColorStop(.3,"rgba(120,190,255,.5)");g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.beginPath();c.arc(x,y,r*3,0,6.2832);c.fill()})}
+  for(i=0;i<26;i++){x=rnd()*w;y=hz-u*14+rnd()*u*40;r=u*(.8+rnd()*2.6);var wm=rnd()<.25;g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,wm?"rgba(255,190,120,.42)":"rgba(110,190,255,.4)");g.addColorStop(.75,wm?"rgba(255,170,90,.18)":"rgba(60,130,255,.2)");g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,6.2832);c.fill()}
 }
 function sizeBrain(){
   var r=brain.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);if(!r.width||!r.height)return;
