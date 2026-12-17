@@ -77,7 +77,9 @@ button:disabled{opacity:.4;cursor:default}
 @keyframes drawerIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
 #v-home{padding:0}
 #bg{position:absolute;inset:0;width:100%;height:100%;filter:blur(1.1px) brightness(.92) saturate(1.3)}
-#v-home::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,rgba(1,4,14,.12) 40%,rgba(1,4,14,.5) 100%);pointer-events:none}
+#bgImg{position:absolute;inset:-18px;background:url(bg.jpg) center 58%/cover no-repeat;filter:brightness(.78);will-change:transform}
+#bgImg::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(120,190,255,.05) 0 1px,transparent 1px 4px)}
+#bgImg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,rgba(1,4,14,.1) 35%,rgba(1,4,14,.62) 100%)}
 #brain{position:absolute;inset:0;width:100%;height:100%}
 .hud{position:absolute;inset:0;display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr) minmax(240px,320px);gap:14px;padding:14px 16px;pointer-events:none}
 .hcol{display:flex;flex-direction:column;gap:12px;min-height:0;filter:drop-shadow(0 0 10px rgba(56,150,255,.32))}
@@ -117,6 +119,7 @@ button:disabled{opacity:.4;cursor:default}
 <main id="main">
   <section class="view on" id="v-home" aria-label="첫 화면">
     <canvas id="bg" aria-hidden="true"></canvas>
+    <div id="bgImg" aria-hidden="true"></div>
     <canvas id="brain" aria-hidden="true"></canvas>
     <div class="hud" id="hud">
       <div class="hcol">
@@ -190,6 +193,11 @@ button:disabled{opacity:.4;cursor:default}
   <section class="view" id="v-work" aria-label="작업대">
     <div class="panel">
       <div class="phead"><span class="eyebrow">곡 순서</span><span><button class="btn ghost" type="button" data-go="lib">보관함에서</button> <button class="btn main" id="btnAdd" type="button">+ 곡 추가</button></span></div>
+      <div class="meta wmeta">
+        <label for="wSvc">제목<input class="field" id="wSvc" data-meta="svc" autocomplete="off" placeholder="예: 주일예배"></label>
+        <label for="wDate">날짜<input class="field" id="wDate" data-meta="date" type="date"></label>
+        <label for="wLeader">인도자<input class="field" id="wLeader" data-meta="leader" autocomplete="off" placeholder="이름"></label>
+      </div>
       <div id="songs"></div>
     </div>
     <div class="panel">
@@ -252,12 +260,14 @@ button:disabled{opacity:.4;cursor:default}
 #v-conti{display:none}
 #v-conti.on{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
 .meta{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}
+.wmeta{grid-template-columns:1fr 1.15fr;}.wmeta label:first-child{grid-column:1/-1}
 .meta label,.crow label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--dim)}
 #contiList{display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0;padding-right:4px}
 .crow{border:1px solid var(--line);background:rgba(3,9,26,.9);padding:9px;display:grid;grid-template-columns:auto minmax(0,1.3fr) auto;gap:8px;align-items:end}
 .crow .num{font:700 20px/1.6 var(--f-d);color:var(--cy)}
 .crow .keytag{font:700 15px/2.2 var(--f-d);color:var(--cy);white-space:nowrap}
 .crow .wide{grid-column:2/-1;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px}
+#mDraft{resize:vertical;min-height:110px}
 #contiText{flex:1;min-height:200px;resize:none;font:400 14px/1.6 var(--f-b);white-space:pre-wrap}
 #v-shelf .panel{flex:1}
 #shelfList{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0;padding-right:4px}
@@ -275,9 +285,9 @@ button:disabled{opacity:.4;cursor:default}
     <div class="panel">
       <div class="phead"><span class="eyebrow">콘티 · 유튜브 링크</span><span class="tag">곡 순서와 키는 작업대를 따라가요</span></div>
       <div class="meta">
-        <label for="mSvc">제목<input class="field" id="mSvc" autocomplete="off" placeholder="예: 주일예배"></label>
-        <label for="mDate">날짜<input class="field" id="mDate" type="date"></label>
-        <label for="mLeader">인도자<input class="field" id="mLeader" autocomplete="off" placeholder="이름"></label>
+        <label for="mSvc">제목<input class="field" id="mSvc" data-meta="svc" autocomplete="off" placeholder="예: 주일예배"></label>
+        <label for="mDate">날짜<input class="field" id="mDate" data-meta="date" type="date"></label>
+        <label for="mLeader">인도자<input class="field" id="mLeader" data-meta="leader" autocomplete="off" placeholder="이름"></label>
       </div>
       <label class="chk" for="optHead"><input type="checkbox" id="optHead"> A3 시트 맨 위에도 제목 · 날짜 · 인도자를 인쇄하기</label>
       <label class="chk" for="optCHead"><input type="checkbox" id="optCHead"> 공지 글 맨 위에 [날짜 제목]과 인도자 넣기</label>
@@ -285,9 +295,11 @@ button:disabled{opacity:.4;cursor:default}
     </div>
     <div class="panel">
       <div class="phead"><span class="eyebrow">카톡 공지</span><span class="tag">자동으로 만들어져요</span></div>
-      <label class="hint" for="mNote">공지 맨 위에 붙일 말 (선택)</label>
-      <input class="field" id="mNote" autocomplete="off" placeholder="예: 이번 주 콘티 보내요">
-      <textarea class="field" id="contiText" readonly aria-label="카톡 공지 글"></textarea>
+      <label class="hint" for="mDraft">내가 쓰는 글 — 인사말, 말씀 묵상(본문·질문), 모임 시간·장소를 편하게 적어요</label>
+      <textarea class="field" id="mDraft" rows="6" placeholder="예: 12월 예배도 두 번 남았네요. 이번 주 본문은 마가복음 10:17-31이고… 모임은 오후 3시 새가족실에서 해요."></textarea>
+      <div class="bar"><button class="btn main" id="btnPolish" type="button">Claude로 다듬어 공지 만들기</button><button class="btn ghost" id="btnPlain" type="button">콘티 목록만 보기</button><span class="hint" id="polishHint"></span></div>
+      <label class="hint" for="contiText">완성된 공지 글 (직접 고쳐도 돼요)</label>
+      <textarea class="field" id="contiText" aria-label="카톡 공지 글"></textarea>
       <div class="bar"><button class="btn main" id="btnContiCopy" type="button">공지 글 복사</button><button class="btn" id="btnShelfSave" type="button">서재에 저장</button><span class="hint">저장하면 서재에 날짜별로 쌓여요.</span></div>
     </div>
   </section>
@@ -328,9 +340,30 @@ button:disabled{opacity:.4;cursor:default}
   <section class="view narrow" id="v-log" aria-label="작업 기록">
     <div class="panel"><div class="phead"><span class="eyebrow">작업 기록</span><span class="tag">LIVE</span></div><ul id="log"></ul></div>
   </section>
+  <div id="quick">
+    <div id="quickMenu" hidden>
+      <button type="button" data-pop="set">설정</button><button type="button" data-pop="conti">콘티 · 유튜브</button><button type="button" data-pop="key">키 변환기</button><button type="button" data-pop="lib">보관함</button><button type="button" data-pop="shelf">서재</button><button type="button" data-pop="work">작업대</button><button type="button" data-pop="log">기록</button>
+    </div>
+    <button type="button" id="quickBtn" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 16L6 7M16 16l11-6M16 16l8 11M16 16L7 25M6 7l-3 1M27 10l2-4M24 27l3 2M7 25l-4 1"/><circle cx="6" cy="7" r="2"/><circle cx="27" cy="10" r="2"/><circle cx="24" cy="27" r="2"/><circle cx="7" cy="25" r="2"/><circle class="c" cx="16" cy="16" r="4"/></svg><span id="quickLabel">바로 열기</span></button>
+  </div>
 </main>
 
 <style>
+#quick{position:absolute;right:16px;bottom:12px;z-index:7;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+body[data-view=home] #quick{display:none}
+#quickBtn{display:flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border-radius:999px;border:1px solid var(--cy);background:rgba(5,17,58,.92);color:#eef8ff;box-shadow:0 0 18px rgba(56,150,255,.55);font-weight:700}
+#quickBtn svg{width:30px;height:30px;fill:none;stroke:var(--cy);stroke-width:1.5;stroke-linecap:round}
+#quickBtn svg circle.c{fill:#bfe0ff;stroke:none;animation:blink 2.2s ease-in-out infinite}
+#quickMenu{display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-right:22px;border-right:1px solid var(--cy);margin-right:22px}
+#quickMenu[hidden]{display:none}
+#quickMenu button{position:relative;padding:6px 14px;border-radius:999px;border:1px solid var(--cy2);background:rgba(5,17,58,.95);color:#eef8ff;white-space:nowrap}
+#quickMenu button::after{content:"";position:absolute;right:-23px;top:50%;width:22px;height:1px;background:var(--cy)}
+#quickMenu button:hover{border-color:var(--cy);background:rgba(44,116,245,.4)}
+.view.pop{display:flex!important;flex-direction:column;position:absolute;inset:auto 16px 64px auto;width:min(470px,calc(100% - 32px));max-height:calc(100% - 78px);overflow:auto;z-index:6;padding:0;gap:8px;animation:drawerIn .2s ease-out;transform-origin:100% 100%;filter:drop-shadow(0 12px 30px rgba(0,0,0,.8))}
+.view.pop .panel{flex:none;width:auto;max-height:none;background:rgba(5,14,38,.98)}
+.view.pop .stage{flex:none;aspect-ratio:420/297}
+.view.pop #songs{overflow:visible}
+.view.pop #libGrid,.view.pop #contiList,.view.pop #shelfList,.view.pop #log{overflow:visible}
 .corebar{flex:none;display:flex;align-items:center;gap:12px;padding:8px 16px;border-top:1px solid var(--line);background:rgba(1,4,14,.94)}
 #orb{width:52px;height:52px;flex:none}
 .coreTx{flex:1;min-width:0}
@@ -395,7 +428,7 @@ function defaults(){return {name:nextSunday(),hl:false,showKey:false,stk:16,marg
 ]}}
 function migrate(st){
   if(!st.tr)st.tr={text:"",from:"G",to:"A"};if(!st.stk)st.stk=16;if(st.sermon==null)st.sermon="";if(!st.wake)st.wake="코어";if(st.voice==null)st.voice=true;
-  if(st.date==null)st.date=sundayIso();if(st.svc==null)st.svc="";if(st.leader==null)st.leader="";if(st.head==null)st.head=true;if(st.cHead==null)st.cHead=false;if(st.note==null)st.note="";
+  if(st.date==null)st.date=sundayIso();if(st.svc==null)st.svc="";if(st.leader==null)st.leader="";if(st.draft==null)st.draft="";if(st.notice==null)st.notice="";if(st.head==null)st.head=true;if(st.cHead==null)st.cHead=false;if(st.note==null)st.note="";
   if(!st.per)st.per=3;if(st.cols==null)st.cols=0;if(!st.fit)st.fit="fill";if(!st.margin)st.margin=7;if(!st.pw)st.pw={};
   st.songs.forEach(function(s){
     s.images=(s.images||[]).map(function(r){return typeof r==="string"?{id:r,marks:[]}:r});
@@ -582,8 +615,9 @@ function render(){
   hudPages=pages.length;syncHud();try{var pv=$("hPrev").getContext("2d");pv.drawImage(cvMain,0,0,420,297)}catch(e){}
 }
 function pageOf(id){var i=state.songs.map(function(s){return s.id}).indexOf(id);return i<0?pi:Math.floor(i/state.per)}
-function changed(){persist();clearTimeout(timer);timer=setTimeout(render,100);libSchedule();if(view==="conti")renderConti()}
+function changed(){persist();clearTimeout(timer);timer=setTimeout(render,100);libSchedule();if(view==="conti"||pop==="conti")renderConti();if(pop==="work"||(view==="work"&&pop))buildSongsSoft()}
 function touch(){buildSongs();changed()}
+function buildSongsSoft(){var a=document.activeElement;if(!a||!a.closest||!a.closest("#songs"))buildSongs()}
 $("pgPrev").addEventListener("click",function(){pi--;render()});
 $("pgNext").addEventListener("click",function(){pi++;render()});
 $("selPer").addEventListener("change",function(e){state.per=+e.target.value;state.pw={};state.songs.forEach(function(s){delete s.share});pi=pageOf(state.sel);changed();log("한 장에 "+state.per+"곡")});
@@ -662,7 +696,7 @@ function placeMark(cv,p,label){
   });
   host.addEventListener("pointercancel",function(){cd=null;ghost.style.display="none"});
   host.addEventListener("click",function(e){var c=e.target.closest("[data-mk]");if(c&&e.detail===0)arm(c.dataset.mk)});
-  document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(armed)arm(armed);else if(view!=="home"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))openView("home")}});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(armed)arm(armed);else if(pop)closePop();else if(view!=="home"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))openView("home")}});
 })();
 
 /* ---------- 곡 목록 (고른 곡만 펼침) ---------- */
@@ -763,7 +797,7 @@ function libSchedule(){
     return state.songs.reduce(function(p,s){return p.then(function(){return libSync(s)})},Promise.resolve());
   }).then(libChanged,libChanged)},900);
 }
-function libChanged(){syncHud();if(view==="lib"&&!/^l[tk]-/.test(document.activeElement.id||""))renderLib()}
+function libChanged(){syncHud();if((view==="lib"||pop==="lib")&&!/^l[tk]-/.test(document.activeElement.id||""))renderLib()}
 function libInsert(rec){
   return Promise.all(rec.images.map(function(im){return copyBlob(im.id).then(function(c){return c&&loadImg(c.blob).then(function(el){if(!el)return null;imgs[c.id]=el;return {id:c.id,marks:clone(im.marks||[])}})})})).then(function(list){
     list=list.filter(Boolean);if(!list.length)throw new Error("그 악보 그림을 불러오지 못했어요.");
@@ -834,8 +868,10 @@ function contiText(){
   if(sl.length){L.push("설교 후 찬양");sl.forEach(function(x){L.push("- "+x)})}
   return L.join("\n").replace(/\n+$/,"");
 }
+function noticeText(){return state.notice||contiText()}
 function renderConti(force){
-  $("contiText").value=contiText();
+  if(document.activeElement!==$("contiText"))$("contiText").value=noticeText();
+  $("polishHint").textContent=state.notice?(state.noticeFor!==contiText()?"곡이나 링크가 바뀌었어요. 다시 다듬어 주세요.":"다듬은 글이에요."):"";
   var sig=state.songs.map(function(s){return s.id+s.from+s.to}).join("|");if(sig===contiSig&&!force)return;contiSig=sig;
   var host=$("contiList");host.textContent="";
   if(!state.songs.length){host.innerHTML='<p class="hint">작업대에 곡을 넣으면 여기에 순서대로 나타나요.</p>';return}
@@ -852,17 +888,41 @@ $("contiList").addEventListener("input",function(e){
   s[f]=e.target.value;changed();
 });
 function copyText(t,ok){try{navigator.clipboard.writeText(t).then(function(){toast(ok)},function(){toast("복사가 막혔어요. 글을 직접 선택해서 복사해 주세요.")})}catch(e){toast("복사가 막혔어요. 글을 직접 선택해서 복사해 주세요.")}}
-$("btnContiCopy").addEventListener("click",function(){copyText(contiText(),"공지 글을 복사했어요. 카톡에 붙여 넣으면 돼요.")});
-$("mSvc").addEventListener("input",function(e){state.svc=e.target.value;changed()});
-$("mLeader").addEventListener("input",function(e){state.leader=e.target.value;changed()});
-$("mNote").addEventListener("input",function(e){state.note=e.target.value;changed()});
+$("btnContiCopy").addEventListener("click",function(){copyText(noticeText(),"공지 글을 복사했어요. 카톡에 붙여 넣으면 돼요.")});
+$("mDraft").addEventListener("input",function(e){state.draft=e.target.value;persist()});
+$("contiText").addEventListener("input",function(e){state.notice=e.target.value;state.noticeFor=contiText();persist()});
+$("btnPlain").addEventListener("click",function(){state.notice="";persist();renderConti(true)});
+var polishing=false;
+$("btnPolish").addEventListener("click",function(){
+  if(polishing)return;
+  var conti=contiText(), draft=(state.draft||"").trim(), out=$("contiText"), plain=(draft?draft+"\n\n":"")+"🎵 이번 주 찬양 콘티\n\n"+conti;
+  if(!sample){state.notice=plain;state.noticeFor=conti;persist();renderConti(true);toast("문장 다듬기는 Claude 안에서 열었을 때만 돼요. 여기서는 쓴 글과 콘티를 그대로 이어 붙였어요.");return}
+  if(!draft){toast("다듬을 글을 위 칸에 먼저 적어 주세요.");return}
+  polishing=true;$("btnPolish").disabled=true;setMode("생각 중");out.value="다듬고 있어요…";
+  var prompt="아래는 찬양팀 리더가 팀 단톡방에 올릴 공지의 [초안]과 이번 주 [콘티]다. 초안을 읽기 좋게 다듬어 공지 글 하나로 완성해라.\n\n규칙:\n"+
+    "- 리더가 또래 팀원에게 쓰는 부드러운 존댓말로 쓴다(~해요, ~네요, ~봐요, ~좋겠어요). '드립니다', '주세요', '바랍니다' 같은 격식체는 쓰지 않는다.\n"+
+    "- 초안에 있는 내용과 뜻만 쓴다. 초안에 없는 일정, 장소, 사실, 성경 해석을 지어내지 않는다. 문장을 매끄럽게 잇고 두세 문장씩 문단을 나눈다.\n"+
+    "- 순서: 인사와 나눔 글 → '🎵 이번 주 찬양 콘티' → 초안에 말씀·본문·묵상 질문이 있으면 '📖 이번 주 말씀 묵상' → 모임 시간·장소가 있으면 '📌 이번 주 모임 안내' → 맺음말. 초안에 없는 부분은 만들지 않는다.\n"+
+    "- '🎵 이번 주 찬양 콘티' 아래에는 [콘티]를 한 글자도 바꾸지 말고 그대로 넣는다.\n"+
+    "- 말씀 묵상은 '본문: …' 한 줄 뒤에 질문마다 번호를 붙이고 사이에 빈 줄을 둔다. 질문은 '배치했을까', '드러내는가'처럼 분석적인 어휘로 다듬되 뜻은 바꾸지 않는다.\n"+
+    "- 모임 안내는 '시간: …', '장소: …'처럼 줄을 나눈다.\n"+
+    "- 마크다운 기호(#, *, - 목록)는 쓰지 않는다. 섹션 제목 앞의 🎵 📖 📌 말고는 이모지를 새로 넣지 않는다(초안에 있는 것은 그대로 둔다).\n"+
+    "- 완성된 공지 글만 출력한다. 설명, 머리말, 따옴표를 붙이지 않는다.\n\n[초안]\n"+draft+"\n\n[콘티]\n"+conti;
+  sample(prompt,{cache:false,onText:function(u){out.value=u.text}}).then(function(r){
+    state.notice=r.text.trim();state.noticeFor=conti;persist();log("Claude로 공지 글 다듬음");toast("공지 글을 다듬었어요. 읽어 보고 고칠 곳이 있으면 바로 고쳐요.");
+  },function(e){
+    var c=e&&e.code;toast(c in ERR&&ERR[c]?ERR[c]:"다듬지 못했어요. 다시 한 번 눌러 주세요.");if(e&&e.text){state.notice=e.text;state.noticeFor=conti;persist()}
+  }).then(function(){polishing=false;$("btnPolish").disabled=false;idleMode();renderConti(true)});
+});
+function syncMeta(skip){[].forEach.call(document.querySelectorAll("[data-meta]"),function(el){if(el!==skip)el.value=state[el.dataset.meta]||""})}
+document.addEventListener("input",function(e){
+  var k=e.target.dataset&&e.target.dataset.meta;if(!k)return;
+  if(k==="date"){var auto=/^\d+월_\d+일_SF$/.test(state.name||"");state.date=e.target.value;var p=dparts(state.date);if(auto&&p){state.name=p.m+"월_"+p.d+"일_SF";$("docName").value=state.name}}
+  else state[k]=e.target.value;
+  syncMeta(e.target);changed();
+});
 $("optHead").addEventListener("change",function(e){state.head=e.target.checked;changed()});
 $("optCHead").addEventListener("change",function(e){state.cHead=e.target.checked;changed()});
-$("mDate").addEventListener("input",function(e){
-  var auto=/^\d+월_\d+일_SF$/.test(state.name||"");state.date=e.target.value;
-  var p=dparts(state.date);if(auto&&p){state.name=p.m+"월_"+p.d+"일_SF";$("docName").value=state.name}
-  changed();
-});
 
 /* ---------- 서재: 저장한 콘티가 날짜순으로 쌓인다 ---------- */
 var SHELF="sf-shelf-v1", shelf=[];
@@ -870,7 +930,7 @@ try{shelf=JSON.parse(localStorage.getItem(SHELF))||[]}catch(e){shelf=[]}
 function shelfPersist(){try{localStorage.setItem(SHELF,JSON.stringify(shelf))}catch(e){toast("서재를 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.")}}
 function shelfSave(){
   if(!state.songs.length){toast("곡이 없어서 저장할 콘티가 없어요.");return}
-  var e={id:uid(),date:state.date||"",svc:state.svc||"",leader:state.leader||"",note:state.note||"",sermon:state.sermon||"",saved:Date.now(),text:contiText(),
+  var e={id:uid(),date:state.date||"",svc:state.svc||"",leader:state.leader||"",note:state.note||"",sermon:state.sermon||"",saved:Date.now(),text:noticeText(),
     songs:state.songs.map(function(s){return {title:s.title,from:s.from,to:s.to,form:s.form,yt:(s.yt||"").trim(),ver:s.ver||""}})};
   var old=shelf.filter(function(x){return x.date===e.date&&x.svc===e.svc})[0];
   if(old){e.id=old.id;shelf[shelf.indexOf(old)]=e}else shelf.push(e);
@@ -902,7 +962,7 @@ function renderShelf(){
 function shelfLoad(e){
   state.songs.forEach(function(s){s.images.forEach(function(r){idb("img","readwrite",function(st){return st.delete(r.id)});delete imgs[r.id]})});
   var pd=dparts(e.date);if(pd&&/^\d+월_\d+일_SF$/.test(state.name||""))state.name=pd.m+"월_"+pd.d+"일_SF";
-  state.songs=[];state.pw={};state.date=e.date;state.svc=e.svc;state.leader=e.leader;state.note=e.note||"";state.sermon=e.sermon||"";
+  state.songs=[];state.pw={};state.date=e.date;state.svc=e.svc;state.leader=e.leader;state.notice="";state.note=e.note||"";state.sermon=e.sermon||"";
   return e.songs.reduce(function(p,o){return p.then(function(){
     var rec=findLib(o.title), fill=function(){var s=state.songs[state.songs.length-1];s.title=o.title;s.form=o.form||"";s.from=o.from;s.to=o.to;s.yt=o.yt||"";s.ver=o.ver||""};
     if(rec)return libInsert(rec).then(fill,function(){newSong({});fill()});
@@ -924,7 +984,7 @@ function runTr(){$("trOut").textContent=transpose(state.tr.text,state.tr.from,st
 function syncInputs(){
   $("docName").value=state.name||"";$("optHl").checked=!!state.hl;$("optKey").checked=!!state.showKey;$("sermon").value=state.sermon;
   $("optStk").value=state.stk;$("stkV").textContent=state.stk+"PT";$("optMargin").value=state.margin;$("marginV").textContent=state.margin+"MM";
-  $("mSvc").value=state.svc;$("mDate").value=state.date;$("mLeader").value=state.leader;$("mNote").value=state.note;$("optHead").checked=!!state.head;$("optCHead").checked=!!state.cHead;
+  syncMeta();$("mDraft").value=state.draft;$("optHead").checked=!!state.head;$("optCHead").checked=!!state.cHead;
   $("wake").value=state.wake;$("optVoice").checked=!!state.voice;$("selPer").value=state.per;$("selCols").value=state.cols;$("selFit").value=state.fit;
   $("trFrom").innerHTML=opts(state.tr.from);$("trTo").innerHTML=opts(state.tr.to);$("trIn").value=state.tr.text;runTr();coreInfo();
 }
@@ -1137,11 +1197,21 @@ use("dictation").then(function(d){
 
 /* ---------- 서랍 열고 닫기 ---------- */
 var mainEl=$("main"), nodePos={}, fire=null;
+var pop=null;
+function refreshView(v){if(v==="work"){buildSongs();render()}if(v==="lib")renderLib();if(v==="conti")renderConti(true);if(v==="shelf")renderShelf()}
+function closePop(){if(pop){$("v-"+pop).classList.remove("pop");pop=null}$("quickLabel").textContent="바로 열기";$("quickMenu").hidden=true;$("quickBtn").setAttribute("aria-expanded","false")}
+function openPop(v){closePop();if(v===view||!SECT[v]||v==="home")return;pop=v;$("v-"+v).classList.add("pop");refreshView(v);$("quickLabel").textContent=SECT[v]+" 닫기";log(SECT[v]+" 팝업")}
+$("quickBtn").addEventListener("click",function(){
+  if(pop){closePop();return}
+  var m=$("quickMenu");m.hidden=!m.hidden;$("quickBtn").setAttribute("aria-expanded",String(!m.hidden));
+  [].forEach.call(m.children,function(b){b.hidden=b.dataset.pop===view});
+});
+$("quickMenu").addEventListener("click",function(e){var b=e.target.closest("[data-pop]");if(b)openPop(b.dataset.pop)});
 function setView(v){
-  view=v;document.body.dataset.view=v;
+  closePop();view=v;document.body.dataset.view=v;
   [].forEach.call(document.querySelectorAll(".view"),function(el){el.classList.toggle("on",el.id==="v-"+v)});
   [].forEach.call(document.querySelectorAll(".tabs [data-go]"),function(b){b.setAttribute("aria-current",b.dataset.go===v)});
-  if(v==="work"){buildSongs();render()}if(v==="lib")renderLib();if(v==="conti")renderConti(true);if(v==="shelf")renderShelf();if(v==="home"){sizeBrain();if(still)drawBrain(0)}
+  refreshView(v);if(v==="home"){sizeBrain();if(still)drawBrain(0)}
 }
 function openView(v){
   if(!SECT[v]||v===view)return;
@@ -1229,7 +1299,7 @@ function sizeBrain(){
   BW=r.width;BH=r.height;brain.width=Math.round(BW*dpr);brain.height=Math.round(BH*dpr);bctx.setTransform(dpr,0,0,dpr,0,0);drawBg();
 }
 window.addEventListener("resize",function(){if(view==="home"){sizeBrain();if(still)drawBrain(0)}});
-var tiltX=0,tiltY=0,tx=0,ty=0;
+var tiltX=0,tiltY=0,tx=0,ty=0,RAIN=[];(function(){for(var i=0;i<110;i++)RAIN.push({x:Math.random(),y:Math.random(),v:.012+Math.random()*.016,l:10+Math.random()*22})})();
 mainEl.addEventListener("pointermove",function(e){if(view!=="home")return;var r=mainEl.getBoundingClientRect();tx=((e.clientX-r.left)/r.width-.5)*.5;ty=((e.clientY-r.top)/r.height-.5)*.3});
 function bez(a,b,t){var mx=(a.x+b.x)/2,u=1-t;return {x:u*u*u*a.x+3*u*u*t*mx+3*u*t*t*mx+t*t*t*b.x,y:u*u*u*a.y+3*u*u*t*a.y+3*u*t*t*b.y+t*t*t*b.y}}
 function drawBrain(t){
@@ -1239,9 +1309,16 @@ function drawBrain(t){
   var ya=Math.sin(t*.13)*.4+tiltX, xa=Math.sin(t*.09)*.14+tiltY, cyw=Math.cos(ya), syw=Math.sin(ya), cxp=Math.cos(xa), sxp=Math.sin(xa);
   function pr(p){var x=p[0]*cyw+p[2]*syw, z=-p[0]*syw+p[2]*cyw, y=p[1]*cxp-z*sxp, z2=p[1]*sxp+z*cxp, k=1+z2*.28;return {x:cx+x*SX*k,y:cy+y*SY*k,k:k}}
   var c=bctx;c.clearRect(0,0,BW,BH);c.lineCap="round";
+  $("bgImg").style.transform="translate("+(-tiltX*26).toFixed(1)+"px,"+(-tiltY*18).toFixed(1)+"px)";
+  // 길 위를 훑고 지나가는 격자와 빗줄기
+  var vx=BW/2-tiltX*26, hz=BH*.6, gi, gy, gt;
+  c.lineWidth=1;
+  for(gi=0;gi<9;gi++){gt=((gi+(still?0:t*.22))%9)/9;gy=hz+(BH-hz)*gt*gt;c.strokeStyle="rgba(120,200,255,"+(.05+.2*gt).toFixed(3)+")";c.beginPath();c.moveTo(0,gy);c.lineTo(BW,gy);c.stroke()}
+  for(gi=-9;gi<=9;gi++){var gr=c.createLinearGradient(0,hz,0,BH);gr.addColorStop(0,"rgba(120,200,255,0)");gr.addColorStop(1,"rgba(120,200,255,.2)");c.strokeStyle=gr;c.beginPath();c.moveTo(vx+gi*BW*.012,hz);c.lineTo(vx+gi*BW*.2,BH);c.stroke()}
+  if(!still){c.strokeStyle="rgba(190,225,255,.22)";c.lineWidth=1;RAIN.forEach(function(d){d.y+=d.v;if(d.y>1.1){d.y=-.1;d.x=Math.random()}var rx=d.x*BW,ry=d.y*BH;c.beginPath();c.moveTo(rx,ry);c.lineTo(rx-d.l*.18,ry+d.l);c.stroke()})}
   var g=c.createRadialGradient(cx,cy,10,cx,cy,Math.max(BW,BH)*.6);g.addColorStop(0,"rgba(56,150,255,.12)");g.addColorStop(1,"rgba(56,150,255,0)");c.fillStyle=g;c.fillRect(0,0,BW,BH);
   var P=EDGES.map(function(e){return [pr(e[0]),pr(e[1])]});
-  P.forEach(function(e){var a=.06+.2*clamp((e[0].k+e[1].k)/2-.62,0,1);c.strokeStyle="rgba(56,150,255,"+a+")";c.lineWidth=1;c.beginPath();c.moveTo(e[0].x,e[0].y);c.lineTo(e[1].x,e[1].y);c.stroke()});
+  P.forEach(function(e){var a=.1+.24*clamp((e[0].k+e[1].k)/2-.62,0,1);c.strokeStyle="rgba(56,150,255,"+a+")";c.lineWidth=1;c.beginPath();c.moveTo(e[0].x,e[0].y);c.lineTo(e[1].x,e[1].y);c.stroke()});
   SPARKS.forEach(function(s){
     if(!still){s.t+=s.v*.012*(1+energy*2);if(s.t>1){s.t=0;s.e=Math.floor(Math.random()*EDGES.length)}}
     var e=P[s.e];c.fillStyle="rgba(200,235,255,.9)";c.beginPath();c.arc(e[0].x+(e[1].x-e[0].x)*s.t,e[0].y+(e[1].y-e[0].y)*s.t,1.8,0,6.2832);c.fill();
