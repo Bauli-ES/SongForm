@@ -155,7 +155,8 @@ button:disabled{opacity:.4;cursor:default}
 
 <style>
 #v-work{display:none}
-#v-work.on{display:grid;grid-template-columns:340px minmax(0,1fr)}
+#v-work.on{display:grid;grid-template-columns:300px minmax(0,1fr);padding:8px 12px;gap:8px}
+#v-work .panel{padding:9px;gap:7px}
 #songs{display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0;padding-right:2px}
 .song{border:1px solid var(--line);background:rgba(3,9,26,.9);padding:9px;display:flex;flex-direction:column;gap:8px}
 .song.on{border-color:var(--cy2);box-shadow:inset 3px 0 0 var(--cy)}
@@ -217,8 +218,8 @@ button:disabled{opacity:.4;cursor:default}
       <div class="bar">
         <span class="tag">구간 스티커</span>
         <div id="palette"></div>
-        <button class="btn main" id="btnFix" type="button">Fix</button>
-        <span class="hint">표시를 악보 위로 끌어다 놓고(또는 누른 뒤 악보를 눌러요) Fix를 누르면 고른 곡의 악보에 새겨져 보관함에 저장돼요. 칸 사이 손잡이는 가로, 악보 아래 손잡이는 세로 크기예요.</span>
+        <button class="btn main" id="btnFix" type="button">Fix</button><button class="btn ghost" id="btnHelp" type="button" aria-expanded="false">도움말</button>
+        <span class="hint" id="workHelp" hidden>표시를 악보 위로 끌어다 놓고(또는 누른 뒤 악보를 눌러요) Fix를 누르면 고른 곡의 악보에 새겨져 보관함에 저장돼요. 칸 사이 손잡이는 가로, 악보 아래 손잡이는 세로 크기예요.</span>
       </div>
       <div class="stage"><canvas id="cv" aria-label="A3 미리보기"></canvas></div>
     </div>
@@ -414,7 +415,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",key:"키 변환기",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-3";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-4";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -625,23 +626,25 @@ function drawPage(cv,page,forExport){
   });
   cv._geo=geo;cv._page=page;
 }
-var zoom=1;
+var zoom=1, minZoom=1;
 function fitCanvas(){
   var st=cvMain.parentNode, w=st.clientWidth-2, h=st.clientHeight-2;if(w<=10)return 0;
-  var fw=h>80?Math.min(w,h*420/297):w, cw=Math.round(fw*zoom);cvMain.style.width=cw+"px";cvMain.style.height="auto";$("zLabel").textContent=Math.round(zoom*100)+"%";return cw;
+  minZoom=h>80?Math.min(1,(h*420/297)/w):1;if(zoom<minZoom)zoom=minZoom;   // 100% = 작업대 폭에 꽉 차게, 가장 작게는 한눈에 다 보이게
+  var fw=w, cw=Math.round(fw*zoom);cvMain.style.width=cw+"px";cvMain.style.height="auto";$("zLabel").textContent=Math.round(zoom*100)+"%";return cw;
 }
 function setZoom(z,cell){
   var st=cvMain.parentNode, cx=(st.scrollLeft+st.clientWidth/2)/Math.max(1,cvMain.clientWidth), cy=(st.scrollTop+st.clientHeight/2)/Math.max(1,cvMain.clientHeight);
-  zoom=clamp(z,1,5);var cw=fitCanvas(), ch=cw*297/420;render();
+  zoom=clamp(z,minZoom,5);var cw=fitCanvas(), ch=cw*297/420;render();
   if(cell){st.scrollLeft=cell.x/W*cw-8;st.scrollTop=cell.y/H*ch-8}else{st.scrollLeft=cx*cw-st.clientWidth/2;st.scrollTop=cy*ch-st.clientHeight/2}
 }
-$("zIn").addEventListener("click",function(){setZoom(zoom+.5)});
-$("zOut").addEventListener("click",function(){setZoom(zoom-.5)});
+$("zIn").addEventListener("click",function(){setZoom(zoom<1?1:zoom+.5)});
+$("zOut").addEventListener("click",function(){setZoom(zoom>1?Math.max(1,zoom-.5):minZoom)});
 $("btnFocus").addEventListener("click",function(){
   var c=(cvMain._page?cvMain._page.cells:[]).filter(function(x){return x.song&&x.song.id===state.sel})[0];if(!c){toast("곡을 먼저 골라 주세요.");return}
   if(zoom>1.01){setZoom(1);$("btnFocus").textContent="고른 곡 크게";return}
-  zoom=1;var fw=fitCanvas(), st=cvMain.parentNode;setZoom((st.clientWidth-18)/(c.w/W*fw),c);$("btnFocus").textContent="전체 보기";
+  var st=cvMain.parentNode, fw=st.clientWidth-2;setZoom((st.clientWidth-18)/(c.w/W*fw),c);$("btnFocus").textContent="전체 보기";
 });
+$("btnHelp").addEventListener("click",function(e){var h=$("workHelp");h.hidden=!h.hidden;e.target.setAttribute("aria-expanded",String(!h.hidden));fitCanvas();render()});
 $("btnWide").addEventListener("click",function(e){var on=$("v-work").classList.toggle("wide");e.target.setAttribute("aria-pressed",on);e.target.textContent=on?"곡 목록 펴기":"곡 목록 접기";fitCanvas();render()});
 window.addEventListener("resize",function(){if(view==="work"||pop==="work"){fitCanvas();render()}});
 function render(){
