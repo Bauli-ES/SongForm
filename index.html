@@ -340,6 +340,7 @@ button:disabled{opacity:.4;cursor:default}
       <div class="phead" style="margin-top:6px"><span class="eyebrow">비서 설정</span></div>
       <label class="inl" for="wake">부르는 이름 <input class="field" id="wake" autocomplete="off" maxlength="40"></label>
       <label class="chk" for="optVoice"><input type="checkbox" id="optVoice"> 목소리로 대답하기</label>
+      <label class="chk" for="optWake"><input type="checkbox" id="optWake"> 이름을 먼저 불러야만 알아듣기</label>
       <p class="hint" id="coreHint"></p>
     </div>
   </section>
@@ -415,7 +416,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",key:"키 변환기",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-6";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-7";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1093,7 +1094,7 @@ function syncInputs(){
   $("docName").value=state.name||"";$("optHl").checked=!!state.hl;$("optKey").checked=!!state.showKey;$("sermon").value=state.sermon;
   $("optStk").value=state.stk;$("stkV").textContent=state.stk+"PT";$("optMargin").value=state.margin;$("marginV").textContent=state.margin+"MM";
   syncMeta();$("mDraft").value=state.draft;$("optHead").checked=!!state.head;$("optCHead").checked=!!state.cHead;
-  $("wake").value=state.wake;$("optVoice").checked=!!state.voice;$("selPer").value=state.per;$("selCols").value=state.cols;$("selFit").value=state.fit;
+  $("wake").value=state.wake;$("optVoice").checked=!!state.voice;$("optWake").checked=!!state.needWake;$("selPer").value=state.per;$("selCols").value=state.cols;$("selFit").value=state.fit;
   $("trFrom").innerHTML=opts(state.tr.from);$("trTo").innerHTML=opts(state.tr.to);$("trIn").value=state.tr.text;runTr();coreInfo();
 }
 $("docName").addEventListener("input",function(e){state.name=e.target.value;persist();syncHud()});
@@ -1103,6 +1104,7 @@ $("optStk").addEventListener("input",function(e){state.stk=+e.target.value;$("st
 $("optMargin").addEventListener("input",function(e){state.margin=+e.target.value;$("marginV").textContent=state.margin+"MM";changed()});
 $("sermon").addEventListener("input",function(e){state.sermon=e.target.value;changed()});
 $("wake").addEventListener("input",function(e){state.wake=e.target.value.trim()||"코어";persist();coreInfo()});
+$("optWake").addEventListener("change",function(e){state.needWake=e.target.checked;persist();coreInfo()});
 $("optVoice").addEventListener("change",function(e){state.voice=e.target.checked;persist();coreInfo();if(!state.voice&&tts){try{tts.stop()}catch(_){}}});
 $("trIn").addEventListener("input",function(e){state.tr.text=e.target.value;runTr();persist()});
 $("trFrom").addEventListener("change",function(e){state.tr.from=e.target.value;runTr();persist()});
@@ -1115,14 +1117,19 @@ $("btnCopy").addEventListener("click",function(){
 /* ---------- Claude 밖(일반 홈페이지)에서는 브라우저 기능으로 대신한다 ---------- */
 function soloDictation(){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
-  var rec=new SR(),want=false,hold=false,cb={p:function(){},f:function(){},s:function(){}};
+  var rec=new SR(),want=false,hold=false,pend=null,cb={p:function(){},f:function(){},s:function(){}};
+  var MSG={"not-allowed":"마이크 권한이 꺼져 있어요. 주소창 왼쪽의 자물쇠를 눌러 마이크를 ‘허용’으로 바꾼 뒤 다시 눌러 주세요.","service-not-allowed":"이 브라우저가 음성 인식을 막고 있어요. 크롬에서 열어 주세요.","audio-capture":"마이크를 찾지 못했어요. 마이크가 연결되어 있는지 확인해 주세요.","network":"음성 인식 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.","language-not-supported":"이 브라우저는 한국어 음성 인식을 지원하지 않아요. 크롬에서 열어 주세요."};
   rec.lang="ko-KR";rec.continuous=true;rec.interimResults=true;
   rec.onresult=function(e){for(var i=e.resultIndex;i<e.results.length;i++){var t=e.results[i][0].transcript;if(e.results[i].isFinal)cb.f({text:t});else cb.p({text:t})}};
+  rec.onerror=function(e){
+    if(e.error==="no-speech"||e.error==="aborted")return;                       // 조용했거나 우리가 멈춘 것: 계속 듣는다
+    want=false;cb.s({state:"idle",reason:e.error});say(MSG[e.error]||"음성 인식이 멈췄어요 ("+e.error+"). ‘듣기 시작’을 다시 눌러 주세요.");
+    if(pend){pend({code:e.error==="not-allowed"||e.error==="service-not-allowed"?"shown":"shown"});pend=null}
+  };
+  rec.onstart=function(){pend=null;cb.s({state:"listening"})};
   rec.onend=function(){if(want&&!hold){try{rec.start();return}catch(_){}}if(!want)cb.s({state:"idle",reason:"stopped"})};
   return {onPartial:function(f){cb.p=f},onFinal:function(f){cb.f=f},onState:function(f){cb.s=f},
-    start:function(){return new Promise(function(res,rej){
-      rec.onerror=function(e){if(e.error==="not-allowed"||e.error==="service-not-allowed"){want=false;cb.s({state:"idle",reason:"denied"});rej({code:"not_granted"})}};
-      try{want=true;rec.start();cb.s({state:"listening"});res()}catch(e){want=false;rej({code:"dismissed"})}})},
+    start:function(){return new Promise(function(res,rej){pend=rej;try{want=true;rec.start();res()}catch(e){want=false;pend=null;rej({code:"dismissed"})}})},
     stop:function(){want=false;try{rec.stop()}catch(_){}cb.s({state:"idle",reason:"stopped"})},
     pause:function(){if(want){hold=true;try{rec.abort()}catch(_){}}},resume:function(){if(hold){hold=false;if(want){try{rec.start()}catch(_){}}}}};
 }
@@ -1160,7 +1167,7 @@ function say(t){$("say").textContent=t}
 function setMode(m){$("hMode").textContent=m==="대기"?"ONLINE":m;energy=m==="생각 중"?1:m==="듣는 중"?.55:m==="말하는 중"?.75:0;$("stMode").textContent=m}
 function idleMode(){setMode(listening?"듣는 중":"대기")}
 function coreInfo(){
-  $("coreHint").textContent="이 이름이 화면 가운데와 탭에 쓰여요. 쉼표로 여러 개를 적으면 모두 알아들어요 (말로 부를 때는 한글로 적은 이름이 잘 맞아요). "+(dict?"‘듣기 시작’을 한 번 누른 뒤 “헤이 "+names()[names().length-1]+", 보관함 열어줘”처럼 불러 주세요."+(SOLO?"":" 듣는 동안에는 글로만 대답해요."):"이 화면에서는 마이크를 쓸 수 없어서 글로 적어 주시면 돼요.");
+  $("coreHint").textContent="이 이름이 화면 가운데와 탭에 쓰여요. 쉼표로 여러 개를 적으면 모두 알아들어요 (말로 부를 때는 한글로 적은 이름이 잘 맞아요). "+(dict?"‘듣기 시작’을 한 번 누르면 계속 들어요. "+(state&&state.needWake?"“헤이 "+names()[names().length-1]+", 보관함 열어줘”처럼 이름을 먼저 불러 주세요.":"“보관함 열어줘”처럼 바로 말하면 돼요.")+(SOLO?"":" 듣는 동안에는 글로만 대답해요."):(SOLO?"이 브라우저는 음성 인식을 지원하지 않아요. 컴퓨터의 크롬이나 엣지에서 열면 말로 부를 수 있어요.":"이 화면에서는 마이크를 쓸 수 없어서 글로 적어 주시면 돼요."));
   $("coreName").textContent=NAME();$("tabHome").textContent=NAME();syncHud();
 }
 function byNum(n){var s=state.songs[Number(n)-1];if(!s)throw new Error("곡 번호 "+n+"는 없어요. 지금은 "+state.songs.length+"곡이에요.");return s}
@@ -1220,7 +1227,8 @@ function quickCmd(t){
   if(m){r=findLib(m[1]);if(!r)return "보관함에 “"+m[1]+"”는 없어요.";return libInsert(r).then(function(){openView("work");return "보관함에서 “"+r.title+"”를 꺼내 작업대에 넣었어요."})}
   if(/닫아|돌아가/.test(t)){openView("home");return NAME()+" 화면으로 돌아왔어요."}
   var map=[["work",/작업대|송폼/],["conti",/콘티|유튜브|공지/],["shelf",/서재|도서관|지난/],["lib",/보관함|서랍|라이브러리/],["key",/키\s*변환/],["set",/설정|옵션/],["log",/기록|로그/],["home",/홈|처음|메인/]];
-  for(var i=0;i<map.length;i++)if(map[i][1].test(t)){openView(map[i][0]);return sect(map[i][0])+" 열었어요."}
+  var tc=t.replace(/\s+/g,"");
+  for(var i=0;i<map.length;i++)if(map[i][1].test(tc)){openView(map[i][0]);return sect(map[i][0])+" 열었어요."}
   var q=norm(t.replace(/(열어|보여|켜|꺼내|불러|가져).*$/,"").replace(/(악보|곡|파일)?\s*(을|를|좀)?\s*$/,""));
   if(q.length<2)return null;
   var s=state.songs.filter(function(x){var n=norm(x.title);return n.length>1&&(n.indexOf(q)>=0||q.indexOf(n)>=0)})[0];
@@ -1230,8 +1238,16 @@ function quickCmd(t){
 }
 var KO={"인트로":"Intro","아웃트로":"Outro","아웃로":"Outro","인터":"Inter","태그":"Tag","비스":"Bis"}, CNT={"한":1,"두":2,"세":3,"네":4};
 function localBrain(t){
-  var n=(/(\d+)\s*번(?!\s*(?:넣|추가|반복))/.exec(t)||[])[1], HELP="이렇게 말해 보세요: “보관함 열어줘”, “곡 추가해줘”, “2번 곡 끝에 Tag 두 번 넣어줘”, “1번 곡 A키로 바꿔줘”, “3번 곡 삭제해줘”, “PDF 저장해줘”.";
-  if(/pdf|피디에프|저장/i.test(t))return exportPdf();
+  var n=(/(\d+)\s*번(?!\s*(?:넣|추가|반복))/.exec(t)||[])[1], HELP="이렇게 말해 보세요: “작업대 열어줘”, “보관함에서 ○○ 꺼내줘”, “곡 추가해줘”, “2번 곡 골라줘”, “2번 곡 끝에 Tag 두 번 넣어줘”, “1번 곡 A키로 바꿔줘”, “크게 보여줘”, “픽스해줘”, “PDF 저장해줘”.";
+  var cur=state.songs.filter(function(x){return x.id===state.sel})[0], tn=t.replace(/\s+/g,"");
+  if(/pdf|피디에프/i.test(tn)||/저장/.test(tn)&&!/서재/.test(tn))return exportPdf();
+  if(/서재.*저장/.test(tn)){shelfSave();return "서재에 저장했어요."}
+  if(/(픽스|fix|고정).*(풀|취소|해제)/i.test(tn)){if(!cur)return "곡을 먼저 골라 주세요.";openView("work");unfixSong(cur);return "Fix를 풀었어요."}
+  if(/픽스|fix|고정/i.test(tn)){if(!cur)return "곡을 먼저 골라 주세요.";openView("work");fixSong(cur);return "구간을 악보에 새길게요."}
+  if(/한눈에|전체보기|작게/.test(tn)){openView("work");setZoom(minZoom);return "종이 전체를 보여 드려요."}
+  if(/크게|확대/.test(tn)){openView("work");setTimeout(function(){$("btnFocus").click()},450);return "고른 곡을 크게 보여 드려요."}
+  var pick=/(\d+)번곡?(?:을|를)?(?:골라|선택|으로가|보여|열어)/.exec(tn);
+  if(pick){var ps=byNum(pick[1]);state.sel=ps.id;pi=pageOf(ps.id);buildSongs();render();openView("work");return pick[1]+"번 곡을 골랐어요."}
   if(/다음\s*(페이지|장)/.test(t)){pi++;render();openView("work");return "다음 페이지예요."}
   if(/(이전|앞)\s*(페이지|장)/.test(t)){pi--;render();openView("work");return "이전 페이지예요."}
   if(/넣|붙|추가/.test(t)&&n){
@@ -1278,11 +1294,11 @@ $("btnUndo").addEventListener("click",function(){
   if(!undo)return;state=migrate(JSON.parse(undo));undo=null;$("btnUndo").hidden=true;syncInputs();buildSongs();changed();log("비서가 바꾼 내용 되돌림");say("방금 바꾼 내용을 되돌렸어요.");
 });
 function heardPhrase(text){
-  text=String(text||"").trim();if(!text)return;
-  var w=names().map(function(x){return x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}).join("|"), m=new RegExp("(?:헤이|해이|hey)?[\\s,]*(?:"+w+")[\\s,.!?~야아]*","i").exec(text);
-  if(m){var cmd=text.slice(m.index+m[0].length).trim();if(cmd){called=false;ask(cmd)}else{called=true;pulse=1;say("네, 말씀하세요.");$("heard").textContent=""}}
-  else if(called){called=false;ask(text)}
-  else $("heard").textContent="들은 말: “"+text+"” (“헤이 "+NAME()+"”로 불러 주세요)";
+  text=String(text||"").trim();$("ask").value="";if(!text)return;
+  var w=names().map(function(x){return x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}).join("|"), m=new RegExp("^[\\s,]*(?:헤이|해이|hey)?[\\s,]*(?:"+w+")[\\s,.!?~야아]*","i").exec(text), cmd=m?text.slice(m[0].length).trim():text;
+  if(m&&!cmd){called=true;pulse=1;answer("네, 말씀하세요.",JSON.stringify(state));return}
+  if(state.needWake&&!m&&!called){$("heard").textContent="들은 말: “"+text+"” (“헤이 "+NAME()+"”로 불러 주세요)";return}
+  called=false;ask(cmd);
 }
 use("sample").then(function(v){sample=v;if(v){try{v.limits().then(function(l){toolsOk=!!(l&&l.tools)},function(){})}catch(e){}}});
 use("tts").then(function(v){tts=v;coreInfo()});
@@ -1290,14 +1306,15 @@ use("dictation").then(function(d){
   dict=d;coreInfo();if(!d)return;
   var b=$("btnMic");b.hidden=false;
   try{
-    d.onPartial(function(p){if(listening)$("heard").textContent="듣는 중: "+(p&&p.text||"")});
+    d.onPartial(function(p){if(listening){$("heard").textContent="듣는 중…";$("ask").value=(p&&p.text)||""}});
     d.onFinal(function(p){heardPhrase(p&&p.text)});
     d.onState(function(s){listening=!!s&&s.state==="listening";b.classList.toggle("live",listening);b.textContent=listening?"듣는 중 · 멈추기":"듣기 시작";if(!listening)called=false;if(!busy)idleMode()});
   }catch(e){}
   b.addEventListener("click",function(){
     if(listening){try{d.stop()}catch(_){}return}
     if(tts){try{tts.stop()}catch(_){}}
-    d.start().then(function(){say("듣고 있어요. “헤이 "+NAME()+"”라고 부르고 부탁해 주세요.")},function(e){
+    d.start().then(function(){say(state.needWake?"듣고 있어요. “헤이 "+NAME()+"”라고 부르고 부탁해 주세요.":"듣고 있어요. 그냥 말씀하시면 돼요. 예: “작업대 열어줘”")},function(e){
+      if(e&&e.code==="shown")return;
       say(e&&e.code==="not_granted"?"마이크를 허용하지 않아서 글로 적어 주시면 돼요.":"마이크를 켜지 못했어요. 다시 눌러 주세요.");if(e&&e.code==="not_granted")b.hidden=true;
     });
   });
