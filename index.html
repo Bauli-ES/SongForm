@@ -218,7 +218,7 @@ button:disabled{opacity:.4;cursor:default}
       <div class="bar">
         <span class="tag">구간 스티커</span>
         <div id="palette"></div>
-        <button class="btn main" id="btnFix" type="button">Fix</button><button class="btn ghost" id="btnHelp" type="button" aria-expanded="false">도움말</button>
+        <button class="btn main" id="btnFix" type="button">Fix</button><button class="btn" id="btnUnfix" type="button">Fix 풀기</button><button class="btn ghost" id="btnHelp" type="button" aria-expanded="false">도움말</button>
         <span class="hint" id="workHelp" hidden>표시를 악보 위로 끌어다 놓고(또는 누른 뒤 악보를 눌러요) Fix를 누르면 고른 곡의 악보에 새겨져 보관함에 저장돼요. 칸 사이 손잡이는 가로, 악보 아래 손잡이는 세로 크기예요.</span>
       </div>
       <div class="stage"><canvas id="cv" aria-label="A3 미리보기"></canvas></div>
@@ -415,7 +415,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",key:"키 변환기",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-5";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-6";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -699,14 +699,32 @@ function fixSong(s){
     return new Promise(function(res){cv2.toBlob(function(b){
       if(!b){res(rec);return}
       var id=uid();loadImg(b).then(function(im){if(!im){res(rec);return}
-        imgs[id]=im;idb("img","readwrite",function(st){return st.put(b,id)});idb("img","readwrite",function(st){return st.delete(rec.id)});delete imgs[rec.id];res({id:id,marks:[]})});
+        imgs[id]=im;idb("img","readwrite",function(st){return st.put(b,id)});
+        if(rec.orig)idb("img","readwrite",function(st){return st.delete(rec.id)});          // 이미 Fix 했던 그림 위에 또 새긴 경우: 중간 그림만 버리고 원본은 남긴다
+        delete imgs[rec.id];res({id:id,marks:[],orig:rec.orig||rec.id,baked:(rec.baked||[]).concat(clone(rec.marks))})});
     },"image/jpeg",.93)});
   })).then(function(list){
     s.images=s.images.map(function(r){var i=L.indexOf(r);return i<0?r:list[i]});delete s.noLib;
-    touch();log("Fix · 구간을 악보에 새김"+(s.title?" · "+s.title:""));toast("구간을 악보에 새겨서 보관함에 저장했어요.");
+    touch();log("Fix · 구간을 악보에 새김"+(s.title?" · "+s.title:""));toast("구간을 악보에 새겨서 보관함에 저장했어요. 고치려면 ‘Fix 풀기’를 눌러요.");
+  });
+}
+/* Fix 풀기: 새기기 전 원본 그림으로 돌아가고, 새겼던 표시들을 다시 옮길 수 있게 되살린다 */
+function unfixSong(s){
+  var F=s.images.filter(function(r){return r.orig});if(!F.length){toast("Fix 한 악보가 없어요.");return}
+  Promise.all(s.images.map(function(r){
+    if(!r.orig)return r;
+    return idb("img","readonly",function(st){return st.get(r.orig)}).then(function(b){return b?loadImg(b):null}).then(function(im){
+      if(!im)return r;
+      imgs[r.orig]=im;idb("img","readwrite",function(st){return st.delete(r.id)});delete imgs[r.id];
+      return {id:r.orig,marks:(r.baked||[]).concat(r.marks||[])};
+    });
+  })).then(function(list){
+    var lost=list.some(function(r){return r.orig});s.images=list;touch();log("Fix 풀기"+(s.title?" · "+s.title:""));
+    toast(lost?"원본 그림을 찾지 못한 악보는 그대로 뒀어요.":"Fix를 풀었어요. 표시를 옮기거나 지운 뒤 다시 Fix 하면 돼요.");
   });
 }
 $("btnFix").addEventListener("click",function(){var s=state.songs.filter(function(x){return x.id===state.sel})[0];if(s)fixSong(s);else toast("곡을 먼저 골라 주세요.")});
+$("btnUnfix").addEventListener("click",function(){var s=state.songs.filter(function(x){return x.id===state.sel})[0];if(s)unfixSong(s);else toast("곡을 먼저 골라 주세요.")});
 (function wire(cv){
   var drag=null, raf=0;
   function redraw(full){if(raf)return;raf=requestAnimationFrame(function(){raf=0;if(full)render();else drawPage(cv,cv._page,false)})}
@@ -808,7 +826,8 @@ function buildSongs(){
       lb.innerHTML+='<input type="file" id="u-'+s.id+'" accept="image/*" multiple>';row.appendChild(lb);
     }
     if(L.some(function(r){return r.marks.length}))row.insertAdjacentHTML("beforeend",'<button class="btn ghost" type="button" data-act="clr">구간 지우기</button>');
-    if(L.length)row.insertAdjacentHTML("beforeend",'<span class="tag">'+(s.noLib?"보관 안 함":"보관함에 자동 저장")+'</span>');
+    if(L.some(function(r){return r.orig}))row.insertAdjacentHTML("beforeend",'<button class="btn ghost" type="button" data-act="unfix">Fix 풀기</button>');
+    if(L.length)row.insertAdjacentHTML("beforeend",'<span class="tag">'+(L.some(function(r){return r.orig})?"Fix 됨 · ":"")+(s.noLib?"보관 안 함":"보관함에 자동 저장")+'</span>');
     host.appendChild(el);
   });
 }
@@ -836,6 +855,7 @@ songsEl.addEventListener("click",function(e){
   var b=e.target.closest("[data-act]"),s=b&&songOf(b);if(!s)return;
   var i=state.songs.indexOf(s),a=b.dataset.act;
   if(a==="sel"){state.sel=s.id;pi=pageOf(s.id);buildSongs();persist();render();return}
+  if(a==="unfix"){unfixSong(s);return}
   if(a==="bo"){barFor=barFor===s.id?null:s.id;buildSongs();return}
   if(a==="bm"||a==="bp"){barN=clamp(barN+(a==="bp"?1:-1),1,64);var bn=songsEl.querySelector(".barn");if(bn)bn.textContent=barN;return}
   if(a==="bc"){if(!(s.form||"").trim()){toast("먼저 Intro나 Inter 같은 구간을 눌러 주세요.");return}setForm(s,s.form.replace(/\s+$/,"")+"("+barN+")");barFor=null;buildSongs();return}
@@ -843,9 +863,9 @@ songsEl.addEventListener("click",function(e){
   if(a==="bk"){backForm(s);return}
   if(a==="up"&&i>0){state.songs.splice(i,1);state.songs.splice(i-1,0,s)}
   else if(a==="down"&&i<state.songs.length-1){state.songs.splice(i,1);state.songs.splice(i+1,0,s)}
-  else if(a==="del"){state.songs.splice(i,1);s.images.forEach(function(r){idb("img","readwrite",function(st){return st.delete(r.id)});delete imgs[r.id]});log("곡 삭제"+(s.title?" · "+s.title:"")+" (보관함에는 남아요)")}
-  else if(a==="rm"){var id=b.dataset.img;s.images=s.images.filter(function(r){return r.id!==id});delete imgs[id];idb("img","readwrite",function(st){return st.delete(id)});log("악보 1장 뺌")}
-  else if(a==="clr"){s.images.forEach(function(r){r.marks=[]});log("구간 모두 지움")}
+  else if(a==="del"){state.songs.splice(i,1);s.images.forEach(function(r){idb("img","readwrite",function(st){return st.delete(r.id)});if(r.orig)idb("img","readwrite",function(st){return st.delete(r.orig)});delete imgs[r.id]});log("곡 삭제"+(s.title?" · "+s.title:"")+" (보관함에는 남아요)")}
+  else if(a==="rm"){var id=b.dataset.img;s.images.forEach(function(r){if(r.id===id&&r.orig)idb("img","readwrite",function(st){return st.delete(r.orig)})});s.images=s.images.filter(function(r){return r.id!==id});delete imgs[id];idb("img","readwrite",function(st){return st.delete(id)});log("악보 1장 뺌")}
+  else if(a==="clr"){s.images.forEach(function(r){r.marks=[]});log("아직 새기지 않은 구간 지움")}
   else return;
   pi=pageOf(state.sel);touch();
 });
@@ -860,15 +880,15 @@ function libSync(s){
   if(fresh)rec={id:uid(),images:[],src:"",saved:Date.now()};
   if(rec.src!==sig){
     var old=rec.images;
-    p=Promise.all(L.map(function(r){return copyBlob(r.id)})).then(function(cs){
+    p=Promise.all(L.map(function(r){return copyBlob(r.id).then(function(c){if(!c||!r.orig)return c;return copyBlob(r.orig).then(function(o){c.orig=o?o.id:null;return c})})})).then(function(cs){
       cs=cs.filter(Boolean);if(!cs.length)throw 0;
-      old.forEach(function(o){idb("img","readwrite",function(st){return st.delete(o.id)});if(libUrl[o.id]){URL.revokeObjectURL(libUrl[o.id]);delete libUrl[o.id]}});
-      rec.images=cs.map(function(c){return {id:c.id}});rec.src=sig;
+      old.forEach(function(o){idb("img","readwrite",function(st){return st.delete(o.id)});if(o.orig)idb("img","readwrite",function(st){return st.delete(o.orig)});if(libUrl[o.id]){URL.revokeObjectURL(libUrl[o.id]);delete libUrl[o.id]}});
+      rec.images=cs.map(function(c){return c.orig?{id:c.id,orig:c.orig}:{id:c.id}});rec.src=sig;
     });
   }
   return p.then(function(){
     rec.title=s.title||rec.title||"제목 없는 악보";rec.key=s.from;rec.form=s.form;
-    rec.images.forEach(function(im,i){im.marks=clone((L[i]&&L[i].marks)||[])});
+    rec.images.forEach(function(im,i){im.marks=clone((L[i]&&L[i].marks)||[]);if(im.orig)im.baked=clone((L[i]&&L[i].baked)||[])});
     if(fresh){lib.unshift(rec);s.libId=rec.id;persist()}
     return libPut(rec);
   },function(){});
@@ -881,14 +901,17 @@ function libSchedule(){
 }
 function libChanged(){syncHud();if((view==="lib"||pop==="lib")&&!/^l[tk]-/.test(document.activeElement.id||""))renderLib()}
 function libInsert(rec){
-  return Promise.all(rec.images.map(function(im){return copyBlob(im.id).then(function(c){return c&&loadImg(c.blob).then(function(el){if(!el)return null;imgs[c.id]=el;return {id:c.id,marks:clone(im.marks||[])}})})})).then(function(list){
+  return Promise.all(rec.images.map(function(im){return copyBlob(im.id).then(function(c){return c&&loadImg(c.blob).then(function(el){
+    if(!el)return null;imgs[c.id]=el;var o={id:c.id,marks:clone(im.marks||[])};
+    if(!im.orig)return o;return copyBlob(im.orig).then(function(oc){if(oc){o.orig=oc.id;o.baked=clone(im.baked||[])}return o});
+  })})})).then(function(list){
     list=list.filter(Boolean);if(!list.length)throw new Error("그 악보 그림을 불러오지 못했어요.");
     newSong({title:rec.title,form:rec.form||"",from:rec.key||"",to:rec.key||"",images:list,libId:rec.id});
     rec.src=list.map(function(r){return r.id}).join(",");libPut(rec);state.pw={};touch();log("보관함에서 꺼냄 · "+rec.title);
   });
 }
 function libDelete(rec){
-  rec.images.forEach(function(o){idb("img","readwrite",function(st){return st.delete(o.id)});if(libUrl[o.id]){URL.revokeObjectURL(libUrl[o.id]);delete libUrl[o.id]}});
+  rec.images.forEach(function(o){idb("img","readwrite",function(st){return st.delete(o.id)});if(o.orig)idb("img","readwrite",function(st){return st.delete(o.orig)});if(libUrl[o.id]){URL.revokeObjectURL(libUrl[o.id]);delete libUrl[o.id]}});
   idb("lib","readwrite",function(st){return st.delete(rec.id)});lib=lib.filter(function(r){return r!==rec});
   state.songs.forEach(function(s){if(s.libId===rec.id){s.libId=null;s.noLib=true}});persist();buildSongs();log("보관함에서 삭제 · "+rec.title);libChanged();
 }
@@ -1045,7 +1068,7 @@ function renderShelf(){
   });
 }
 function shelfLoad(e){
-  state.songs.forEach(function(s){s.images.forEach(function(r){idb("img","readwrite",function(st){return st.delete(r.id)});delete imgs[r.id]})});
+  state.songs.forEach(function(s){s.images.forEach(function(r){idb("img","readwrite",function(st){return st.delete(r.id)});if(r.orig)idb("img","readwrite",function(st){return st.delete(r.orig)});delete imgs[r.id]})});
   var pd=dparts(e.date);if(pd&&/^\d+월_\d+일_SF$/.test(state.name||""))state.name=pd.m+"월_"+pd.d+"일_SF";
   state.songs=[];state.pw={};state.date=e.date;state.svc=e.svc;state.leader=e.leader;state.notice="";state.note=e.note||"";state.sermon=e.sermon||"";
   return e.songs.reduce(function(p,o){return p.then(function(){
