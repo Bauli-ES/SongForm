@@ -1,2 +1,2 @@
-{"name":"송폼 콘티","short_name":"송폼 콘티","description":"찬양팀 송폼(SF) 시트를 A3 가로로 만드는 도구","start_url":"./","scope":"./","display":"standalone","background_color":"#03080b","theme_color":"#03080b","lang":"ko",
+{"name":"송폼 콘티","short_name":"송폼 콘티","description":"찬양팀 송폼(SF) 시트를 A3 가로로 만드는 도구","start_url":"./","scope":"./","display":"standalone","background_color":"#01040e","theme_color":"#01040e","lang":"ko",
 "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
