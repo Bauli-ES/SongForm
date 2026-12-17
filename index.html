@@ -213,7 +213,7 @@ button:disabled{opacity:.4;cursor:default}
         <label for="selFit">악보</label><select class="field" id="selFit"><option value="fill">칸에 꽉 채우기</option><option value="keep">원래 비율 유지</option></select>
         <button class="btn ghost" id="btnResetGrid" type="button">칸 크기 초기화</button>
         <button class="btn ghost" id="zOut" type="button" aria-label="축소">−</button><span class="tag" id="zLabel">100%</span><button class="btn ghost" id="zIn" type="button" aria-label="확대">+</button>
-        <button class="btn" id="btnFocus" type="button">고른 곡 크게</button><button class="btn ghost" id="btnWide" type="button" aria-pressed="false">곡 목록 접기</button>
+        <button class="btn" id="btnAll" type="button">한눈에 보기</button><button class="btn" id="btnFocus" type="button">고른 곡 크게</button><button class="btn ghost" id="btnWide" type="button" aria-pressed="false">곡 목록 접기</button>
       </div>
       <div class="bar">
         <span class="tag">구간 스티커</span>
@@ -415,7 +415,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",key:"키 변환기",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-4";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-5";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -630,7 +630,7 @@ var zoom=1, minZoom=1;
 function fitCanvas(){
   var st=cvMain.parentNode, w=st.clientWidth-2, h=st.clientHeight-2;if(w<=10)return 0;
   minZoom=h>80?Math.min(1,(h*420/297)/w):1;if(zoom<minZoom)zoom=minZoom;   // 100% = 작업대 폭에 꽉 차게, 가장 작게는 한눈에 다 보이게
-  var fw=w, cw=Math.round(fw*zoom);cvMain.style.width=cw+"px";cvMain.style.height="auto";$("zLabel").textContent=Math.round(zoom*100)+"%";return cw;
+  var fw=w, cw=Math.round(fw*zoom);cvMain.style.width=cw+"px";cvMain.style.height="auto";$("zLabel").textContent=Math.round(zoom*100)+"%";$("btnAll").textContent=zoom<=minZoom+.01&&minZoom<.99?"크게 보기":"한눈에 보기";return cw;
 }
 function setZoom(z,cell){
   var st=cvMain.parentNode, cx=(st.scrollLeft+st.clientWidth/2)/Math.max(1,cvMain.clientWidth), cy=(st.scrollTop+st.clientHeight/2)/Math.max(1,cvMain.clientHeight);
@@ -643,6 +643,10 @@ $("btnFocus").addEventListener("click",function(){
   var c=(cvMain._page?cvMain._page.cells:[]).filter(function(x){return x.song&&x.song.id===state.sel})[0];if(!c){toast("곡을 먼저 골라 주세요.");return}
   if(zoom>1.01){setZoom(1);$("btnFocus").textContent="고른 곡 크게";return}
   var st=cvMain.parentNode, fw=st.clientWidth-2;setZoom((st.clientWidth-18)/(c.w/W*fw),c);$("btnFocus").textContent="전체 보기";
+});
+$("btnAll").addEventListener("click",function(){
+  var all=zoom<=minZoom+.01&&minZoom<.99;setZoom(all?1:minZoom);$("btnFocus").textContent="고른 곡 크게";
+  if(minZoom>=.99)toast("지금 크기에서 이미 종이 전체가 보여요.");
 });
 $("btnHelp").addEventListener("click",function(e){var h=$("workHelp");h.hidden=!h.hidden;e.target.setAttribute("aria-expanded",String(!h.hidden));fitCanvas();render()});
 $("btnWide").addEventListener("click",function(e){var on=$("v-work").classList.toggle("wide");e.target.setAttribute("aria-pressed",on);e.target.textContent=on?"곡 목록 펴기":"곡 목록 접기";fitCanvas();render()});
