@@ -405,7 +405,7 @@ var FLAT=["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
 var FLATKEYS={F:1,Bb:1,Eb:1,Ab:1,Db:1};
 var CHIPS=["Intro","A","A1","A2","A3","B","B1","B2","C","C1","C2","D","Inter","Inter1","Inter2","Inter3","Tag","Bis","Outro"];
 var barFor=null, barN=8;
-var MARKS=["A","A1","A2","A3","B","B1","B2","C","C1","C2","D","Bis","Tag","In","Inter","Out","|"];
+var MARKS=["A","A1","A2","A3","B","B1","B2","C","C1","C2","D","Bis","Tag","In","Inter","Out","[","]"];
 function trim(x){return x.trim()}
 function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(trim).filter(Boolean);return a.length?a:["코어"]}
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
@@ -543,11 +543,11 @@ function layout(){
   }
   return pages;
 }
-function stickerBox(ctx,t){var spx=(state.stk||16)/72*DPI;ctx.font=font(spx,{b:true});var h=spx*1.5;if(t==="|")return {w:spx*.22,h:h*3.4,spx:spx,bar:true};return {w:Math.max(h,ctx.measureText(t).width+spx*.6),h:h,spx:spx}}
+function stickerBox(ctx,t){var spx=(state.stk||16)/72*DPI;ctx.font=font(spx,{b:true});var h=spx*1.5;if(t==="|"||t==="["||t==="]")return {w:spx*.9,h:h*3.4,spx:spx,bar:true,dir:t==="]"?-1:1};return {w:Math.max(h,ctx.measureText(t).width+spx*.6),h:h,spx:spx}}
 /* 구간 표시 하나를 (0,0)을 중심으로 그린다: 주황 네모에 흰 글자, 또는 세로선 */
 function drawMark(ctx,t){
   var b=stickerBox(ctx,t);ctx.fillStyle="#f5b21a";
-  if(b.bar){ctx.fillRect(-b.w/2,-b.h/2,b.w,b.h);return b}
+  if(b.bar){var T=b.spx*.24, X=-b.dir*b.w/2;ctx.fillRect(X-T/2,-b.h/2,T,b.h);ctx.fillRect(b.dir>0?X-T/2:X+T/2-b.w,-b.h/2,b.w,T);ctx.fillRect(b.dir>0?X-T/2:X+T/2-b.w,b.h/2-T,b.w,T);return b}
   ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-b.w/2,-b.h/2,b.w,b.h,b.h*.08);else ctx.rect(-b.w/2,-b.h/2,b.w,b.h);ctx.fill();
   ctx.fillStyle="#fff";ctx.font=font(b.spx,{b:true});ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(t,0,b.spx*.04);ctx.textAlign="left";return b;
 }
@@ -713,7 +713,7 @@ $("btnFix").addEventListener("click",function(){var s=state.songs.filter(functio
 })(cvMain);
 (function palette(){
   var host=$("palette"), ghost=$("ghost"), cd=null;
-  host.innerHTML=MARKS.map(function(m){return '<button type="button" class="mk" data-mk="'+m+'"'+(m==="|"?' aria-label="세로선" title="세로선"':'')+'>'+(m==="|"?"┃ 선":m)+'</button>'}).join("");
+  host.innerHTML=MARKS.map(function(m){return '<button type="button" class="mk" data-mk="'+m+'"'+(m==="["?' aria-label="Bis 구역 여는 괄호" title="Bis 구역 시작"':m==="]"?' aria-label="Bis 구역 닫는 괄호" title="Bis 구역 끝"':'')+'>'+(m==="["?"[ Bis":m==="]"?"Bis ]":m)+'</button>'}).join("");
   function arm(t){armed=armed===t?null:t;[].forEach.call(host.children,function(b){b.classList.toggle("armed",b.dataset.mk===armed)})}
   host.addEventListener("pointerdown",function(e){var c=e.target.closest("[data-mk]");if(!c)return;cd={t:c.dataset.mk,x:e.clientX,y:e.clientY,drag:false};try{c.setPointerCapture(e.pointerId)}catch(_){}});
   host.addEventListener("pointermove",function(e){
