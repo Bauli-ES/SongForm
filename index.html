@@ -488,7 +488,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-20";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-21";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1873,14 +1873,14 @@ function geo(sub){
 }
 var GEO_BIG=geo(true), GEO_SMALL=geo(false), ORBIT=[];
 (function(){for(var i=0;i<46;i++)ORBIT.push([i*2.39996,(i*.618)%1*2-1,1.75+((i*7)%10)/22,.3+((i*13)%10)/25])})();
-/* 실사 같은 구체: 구 표면의 각 점에서 흐르는 잡음을 읽어 플라스마 결을 만들고, 가장자리 빛·반사광·속의 핵을 더한다 */
+/* 실사 같은 구체: 속이 비치는 유리 구슬 안에서 빛의 실이 소용돌이치며 가운데로 모인다. 한 점씩 계산해 그린다 */
 var OT=null;
 function orbTex(t,v,en){
-  var N=150, i, x, y;
+  var N=196, i, x, y;
   if(!OT){var cv=document.createElement("canvas");cv.width=cv.height=N;OT={cv:cv,cx:cv.getContext("2d"),n:0,P:new Uint8Array(512),G:new Float32Array(256)};OT.im=OT.cx.createImageData(N,N);
     var rr=zrand(4711);for(i=0;i<256;i++){OT.P[i]=i;OT.G[i]=rr()}for(i=255;i>0;i--){var j=Math.floor(rr()*(i+1)),tmp=OT.P[i];OT.P[i]=OT.P[j];OT.P[j]=tmp}for(i=0;i<256;i++)OT.P[i+256]=OT.P[i]}
   if(OT.n++%2&&!still)return OT.cv;
-  var P=OT.P, G=OT.G, d=OT.im.data, h=N/2, ca=Math.cos(t*.21), sa=Math.sin(t*.21), cb=Math.cos(.42), sb=Math.sin(.42), ft=t*.16, o=0;
+  var P=OT.P, G=OT.G, d=OT.im.data, h=N/2, ft=t*.16, o=0, tw=t*.42, cr=Math.cos(.35), sr=Math.sin(.35);
   function ns(X,Y,Z){
     var xi=Math.floor(X),yi=Math.floor(Y),zi=Math.floor(Z),xf=X-xi,yf=Y-yi,zf=Z-zi,u=xf*xf*(3-2*xf),w=yf*yf*(3-2*yf),q=zf*zf*(3-2*zf);
     xi&=255;yi&=255;zi&=255;
@@ -1892,22 +1892,31 @@ function orbTex(t,v,en){
     var px=(x+.5-h)/(h-1.5), py=(y+.5-h)/(h-1.5), r2=px*px+py*py;
     if(r2>=1.04){d[o+3]=0;continue}
     var dd=Math.sqrt(r2), z=r2<1?Math.sqrt(1-r2):0;
-    // 구를 천천히 돌린다
-    var X=px*ca+z*sa, Z=-px*sa+z*ca, Y=py*cb-Z*sb;Z=py*sb+Z*cb;
-    var n1=ns(X*1.7+11,Y*1.7+ft,Z*1.7+3)*.65+ns(X*3.6+5,Y*3.6-ft*1.3,Z*3.6+9)*.35;
-    var wv=(n1-.5)*1.5, n2=ns(X*3.1+wv+2,Y*3.1+wv-ft*1.7,Z*3.1+7), n3=ns(X*6.4-wv,Y*6.4+ft*2.2,Z*6.4+wv+1);
-    var vein=1-Math.abs(2*n2-1);vein=vein*vein;vein=vein*vein*vein;        // 가는 빛의 실핏줄
-    var fine=1-Math.abs(2*n3-1);fine=fine*fine;fine*=fine;
-    var core=Math.exp(-r2*4.2);                                            // 속에서 비치는 핵
-    var heat=n1*.34+vein*.62+fine*.2+core*(.62+v*.5+en*.15)+v*.1;
+    // 소용돌이: 살짝 기울인 원반 위에서 두 갈래 팔이 가운데로 감겨 든다
+    var qx=px*cr+py*sr, qy=(-px*sr+py*cr)*1.18, qd=Math.sqrt(qx*qx+qy*qy), ang=Math.atan2(qy,qx);
+    var n1=ns(px*2.2+11,py*2.2+ft,z*2.2+3);
+    var sw=ang*2+6.2*Math.log(qd+.07)-tw+(n1-.5)*1.9;
+    var arm=.5+.5*Math.cos(sw);arm=arm*arm*arm;
+    var fall=Math.exp(-qd*2.1);
+    var n2=ns(Math.cos(sw)*1.7+3+n1,Math.sin(sw)*1.7+5,qd*6.5-ft*2);
+    var vein=1-Math.abs(2*n2-1);vein=vein*vein;vein=vein*vein*vein;         // 팔을 따라 흐르는 가는 빛의 실
+    var n3=ns(Math.cos(sw*2)*2.6+9,Math.sin(sw*2)*2.6+1,qd*12+ft);
+    var fine=1-Math.abs(2*n3-1);fine=fine*fine;fine=fine*fine;fine=fine*fine;
+    var n4=ns(px*26+40,py*26+7,ft*3);var star=n4>.86?(n4-.86)*7*(.5+.5*Math.sin(t*3+n4*90)):0;   // 떠다니는 빛가루
+    var core=Math.exp(-r2*30)*(1.25+v*.8), halo=Math.exp(-r2*5.5)*(.34+v*.4+en*.12);
+    var heat=arm*fall*.42+vein*(arm*.9+.22)*fall*1.75+fine*fall*.55+star*(1-dd)*.9+core+halo;
     var R0,G0,B0,m;
-    if(heat<.5){m=heat/.5;R0=5+25*m;G0=16+104*m;B0=70+185*m}else{m=(heat-.5)/.65;if(m>1)m=1;R0=30+210*m;G0=120+128*m;B0=255}
-    var sh=.34+.66*z, rim=1-z;rim=rim*rim*rim;                             // 가장자리로 갈수록 어둡고, 맨 끝은 테두리 빛
-    var sp=-.42*px-.58*py+.69*z;sp=sp>0?Math.pow(sp,46):0;                 // 유리 같은 반사광
-    var sp2=.5*px+.62*py+.6*z;sp2=sp2>0?Math.pow(sp2,14)*.16:0;
-    R0=R0*sh+70*rim+235*sp+60*sp2;G0=G0*sh+150*rim+242*sp+110*sp2;B0=B0*sh+255*rim+255*sp+200*sp2;
+    if(heat<.5){m=heat/.5;R0=4+24*m;G0=12+104*m;B0=40+215*m}else{m=(heat-.5)/.7;if(m>1)m=1;R0=28+222*m;G0=116+136*m;B0=255}
+    // 유리: 가장자리 빛, 얇은 테두리 선, 왼쪽 위와 오른쪽 아래의 초승달 모양 반사
+    var rim=1-z;rim=rim*rim*rim;
+    var a0=Math.atan2(py,px), band=dd<.7?0:dd>.985?0:Math.sin((dd-.7)/.285*3.1416);
+    var c1=Math.cos(a0+2.25);c1=c1>0?c1*c1*c1*c1*c1*c1*band*.85:0;
+    var c2=Math.cos(a0-.9);c2=c2>0?c2*c2*c2*c2*c2*c2*c2*c2*band*.4:0;
+    var e=(dd-.972)/.016, line=Math.exp(-e*e)*.55, gl=c1+c2+line;
+    R0+=40*rim+215*gl;G0+=110*rim+232*gl;B0+=235*rim+255*gl;
     d[o]=R0>255?255:R0;d[o+1]=G0>255?255:G0;d[o+2]=B0>255?255:B0;
-    var al=(1.02-dd)*(h-1.5)*.9;d[o+3]=al>=1?255:al<=0?0:al*255;
+    var al=.2+heat*1.6+rim*.8+gl;if(al>1)al=1;                               // 어두운 곳은 뒤가 비친다
+    var ed=(1.02-dd)*(h-1.5)*.9;al*=ed>=1?1:ed<=0?0:ed;d[o+3]=al*255;
   }
   OT.cx.putImageData(OT.im,0,0);return OT.cv;
 }
@@ -1936,10 +1945,16 @@ function drawOrb(c,x,y,size){
     var cr=Math.cos(rg[0]),sr=Math.sin(rg[0]),cq=Math.cos(rg[1]),sq=Math.sin(rg[1]),prev=null;
     for(j=0;j<=N;j++){
       a=j/N*6.2832;var px=Math.cos(a)*rg[2], py=Math.sin(a)*rg[2]*cr, pz=Math.sin(a)*rg[2]*sr;
-      q=rot([px*cq+pz*sq,py,-px*sq+pz*cq]);if(prev&&j%8)segs.push([(prev[2]+q[2])/2,prev,q,rg[3]]);prev=q;
+      q=rot([px*cq+pz*sq,py,-px*sq+pz*cq]);if(prev&&(big||j%8))segs.push([(prev[2]+q[2])/2,prev,q,rg[3]]);prev=q;
     }
   });
-  var dots=[];if(big)ORBIT.forEach(function(o){a=o[0]+t*o[3];r=Math.sqrt(1-o[1]*o[1])*o[2];dots.push(rot([Math.cos(a)*r,o[1]*o[2]*.7,Math.sin(a)*r]))});
+  var dots=[];
+  if(big)RINGS.forEach(function(rg,ri){   // 고리 위를 달리는 밝은 점과 고리를 따라 흩어진 빛가루
+    var cr=Math.cos(rg[0]),sr=Math.sin(rg[0]),cq=Math.cos(rg[1]),sq=Math.sin(rg[1]),zr=zrand(911+ri*77),n,aa,rd,dy,p3;
+    for(n=0;n<46;n++){aa=zr()*6.2832+t*(.12+zr()*.1)*(ri?-1:1);rd=rg[2]*(1+(zr()-.5)*.09);dy=(zr()-.5)*.07;
+      var bx=Math.cos(aa)*rd, by=Math.sin(aa)*rd*cr+dy, bz=Math.sin(aa)*rd*sr;p3=rot([bx*cq+bz*sq,by,-bx*sq+bz*cq]);p3[5]=n<5?2.4:.35+zr()*.6;p3[6]=n<5;dots.push(p3)}
+  });
+  if(big)ORBIT.forEach(function(o){a=o[0]+t*o[3];r=Math.sqrt(1-o[1]*o[1])*o[2];dots.push(rot([Math.cos(a)*r,o[1]*o[2]*.7,Math.sin(a)*r]))});
   var G=big?GEO_BIG:GEO_SMALL, PV=G.V.map(function(p,vi){var w=1+.045*Math.sin(p[1]*4+t*1.9+vi)+en*.07*Math.sin(vi*1.7+t*5)+v*.2*Math.sin(vi*2.3+t*8)*Math.sin(vi*.9-t*3);return rot([p[0]*w,p[1]*w,p[2]*w])});
   var faces=G.F.map(function(f){
     var A=PV[f[0]],B=PV[f[1]],C=PV[f[2]], ux=B[3]-A[3],uy=B[4]-A[4],uz=B[2]-A[2], vx=C[3]-A[3],vy=C[4]-A[4],vz=C[2]-A[2], nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx, l=Math.hypot(nx,ny,nz)||1;
@@ -1950,11 +1965,20 @@ function drawOrb(c,x,y,size){
     segs.forEach(function(s){if((s[0]>=0)!==front)return;var w=s[3]*k*(1+s[0]*.25);
       c.strokeStyle="rgba(14,46,140,"+(front?.9:.35)+")";c.lineWidth=Math.max(big?.6:1,w*2.2);c.beginPath();c.moveTo(s[1][0]*R,s[1][1]*R);c.lineTo(s[2][0]*R,s[2][1]*R);c.stroke();
       c.strokeStyle="rgba(120,185,255,"+(front?.95:.3)+")";c.lineWidth=Math.max(big?.4:.7,w);c.beginPath();c.moveTo(s[1][0]*R,s[1][1]*R);c.lineTo(s[2][0]*R,s[2][1]*R);c.stroke()});
-    dots.forEach(function(p){if((p[2]>=0)!==front)return;c.fillStyle="rgba(170,210,255,"+(front?.95:.3)+")";c.beginPath();c.arc(p[0]*R,p[1]*R,Math.max(.6,1.5*k*(1+p[2]*.2)),0,6.2832);c.fill()});
+    dots.forEach(function(p){if((p[2]>=0)!==front)return;var sz=Math.max(.5,(p[5]||(big?.9:1.5))*k*(1+p[2]*.2));
+      if(p[6]){var sg=c.createRadialGradient(p[0]*R,p[1]*R,0,p[0]*R,p[1]*R,sz*4);sg.addColorStop(0,"rgba(240,249,255,"+(front?1:.4)+")");sg.addColorStop(.3,"rgba(100,180,255,"+(front?.5:.2)+")");sg.addColorStop(1,"rgba(60,150,255,0)");c.fillStyle=sg;c.beginPath();c.arc(p[0]*R,p[1]*R,sz*4,0,6.2832);c.fill();return}
+      c.fillStyle="rgba(190,225,255,"+(front?.9:.3)+")";c.beginPath();c.arc(p[0]*R,p[1]*R,sz,0,6.2832);c.fill()});
   }
   pass(false);
   if(big){   // 큰 코어: 속에서 플라스마가 일렁이는 유리 구슬처럼 한 점씩 계산해 그린다
     var tex=orbTex(t,v,en);c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.drawImage(tex,-R*1.02,-R*1.02,R*2.04,R*2.04);
+    // 유리 속에 비치는 가는 그물과 빛나는 마디
+    c.save();c.globalCompositeOperation="lighter";c.lineWidth=Math.max(.4,.55*k);
+    faces.forEach(function(f){var fr=f.nz>=0;tri(f);c.strokeStyle="rgba(120,190,255,"+(fr?.2:.07)+")";c.stroke()});
+    PV.forEach(function(p,vi){var fr=p[2]>=0, tw2=.6+.4*Math.sin(t*2.3+vi*1.7), rad=(fr?2.6:1.5)*k;
+      var ng=c.createRadialGradient(p[0]*R,p[1]*R,0,p[0]*R,p[1]*R,rad*3);ng.addColorStop(0,"rgba(235,247,255,"+((fr?.9:.35)*tw2).toFixed(3)+")");ng.addColorStop(.35,"rgba(90,170,255,"+((fr?.4:.15)*tw2).toFixed(3)+")");ng.addColorStop(1,"rgba(60,150,255,0)");
+      c.fillStyle=ng;c.beginPath();c.arc(p[0]*R,p[1]*R,rad*3,0,6.2832);c.fill()});
+    c.restore();
   }else{
   faces.forEach(function(f){if(f.nz>=0)return;tri(f);c.fillStyle="rgba(14,46,150,.24)";c.fill();c.strokeStyle="rgba(56,150,255,.22)";c.lineWidth=Math.max(.5,.8*k);c.stroke()});
   // 속의 플라스마
