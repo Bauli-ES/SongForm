@@ -255,6 +255,9 @@ button:disabled{opacity:.4;cursor:default}
 #shelfList.rows .scard:hover{background:rgba(40,110,220,.2)}
 #shelfList.rows .scard:not(.open) ol,#shelfList.rows .scard:not(.open) .r{display:none}#shelfList.rows .scard:not(.open) .sum{display:block}
 .lcard select{width:64px;padding:5px 6px}
+/* 고르는 칸의 화살표: 테두리에서 띄워 그린다 */
+select.field{appearance:none;-webkit-appearance:none;-moz-appearance:none;cursor:pointer;padding-right:30px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5l3.5 3.5 3.5-3.5' fill='none' stroke='%239cc4f0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:11px 11px}
+select.field:hover{border-color:var(--cy2)}.song select{width:74px}.lcard select{width:72px}
 .empty{padding:40px 16px;text-align:center;color:var(--dim);grid-column:1/-1}
 </style>
   <section class="view" id="v-lib" aria-label="보관함">
@@ -603,7 +606,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-33";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-34";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
