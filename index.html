@@ -58,7 +58,7 @@ button:disabled{opacity:.4;cursor:default}
 <header class="top">
   <button class="brand" type="button" data-go="home" aria-label="첫 화면으로"><b>송폼 콘티</b><span class="tag online"><i></i>ONLINE</span><span class="tag" id="ver"></span></button>
   <nav class="tabs" aria-label="서랍">
-    <button type="button" data-go="home" id="tabHome">홈</button><button type="button" data-go="work">작업대</button><button type="button" data-go="lib">보관함</button><button type="button" data-go="conti">콘티</button><button type="button" data-go="shelf">서재</button><button type="button" data-go="key">키 변환기</button><button type="button" data-go="set">설정</button><button type="button" data-go="log">기록</button>
+    <button type="button" data-go="home" id="tabHome">홈</button><button type="button" data-go="work">작업대</button><button type="button" data-go="lib">보관함</button><button type="button" data-go="conti">콘티</button><button type="button" data-go="shelf">서재</button><button type="button" data-go="hist">곡 기록</button><button type="button" data-go="set">설정</button><button type="button" data-go="log">기록</button>
   </nav>
   <div class="name">
     <label class="eyebrow" for="docName">파일 이름</label>
@@ -137,7 +137,7 @@ button:disabled{opacity:.4;cursor:default}
             <button type="button" data-go="lib"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M9 12h6"/></svg>보관함</button>
             <button type="button" data-go="conti"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>콘티</button>
             <button type="button" data-go="shelf"><svg viewBox="0 0 24 24"><path d="M5 4v16M9 4v16M5 4h4M5 20h4M13 5l4-1 3 15-4 1z"/></svg>서재</button>
-            <button type="button" data-go="key"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>키 변환</button>
+            <button type="button" data-go="hist"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>곡 기록</button>
             <button type="button" data-go="set"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 12h3M11 12h9M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>설정</button>
             <button type="button" data-go="log"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>기록</button>
           </div>
@@ -146,7 +146,7 @@ button:disabled{opacity:.4;cursor:default}
       </div>
       <div class="hcol">
         <article class="hp" data-go="shelf" tabindex="0" role="button" aria-label="서재 열기" style="flex:1.1"><h3>서재 <small id="hShelfN"></small></h3><ul id="hShelf"></ul></article>
-        <article class="hp" data-go="key" tabindex="0" role="button" aria-label="키 변환기 열기" style="flex:.5"><h3>키 변환기 <small id="hKeyN"></small></h3><ul id="hKey"></ul></article>
+        <article class="hp" data-go="hist" tabindex="0" role="button" aria-label="곡 기록 열기" style="flex:.5"><h3>곡 기록 <small id="hHistN"></small></h3><ul id="hHist"></ul></article>
         <article class="hp" data-go="set" tabindex="0" role="button" aria-label="설정 열기" style="flex:.9"><h3>설정 <small>SHEET</small></h3><ul id="hSet"></ul></article>
         <article class="hp" data-go="log" tabindex="0" role="button" aria-label="작업 기록 열기" style="flex:1.2"><h3>작업 기록 <small>LIVE</small></h3><ul id="hLog"></ul></article>
       </div>
@@ -275,7 +275,17 @@ button:disabled{opacity:.4;cursor:default}
 .crow .wide{grid-column:2/-1;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px}
 #mDraft{resize:vertical;min-height:110px}
 #contiText{flex:1;min-height:200px;resize:none;font:400 14px/1.6 var(--f-b);white-space:pre-wrap}
-#v-shelf .panel{flex:1}
+#v-shelf .panel{flex:1}#v-hist .panel{flex:1}
+.hsort{display:flex;gap:8px;flex-wrap:wrap}.hdet .r{display:flex;gap:8px;flex-wrap:wrap}.hsort .btn[aria-pressed=true]{background:rgba(60,150,255,.22);border-color:var(--cy);color:#fff}
+.hhead,.hrow{display:grid;grid-template-columns:minmax(0,1fr) 92px 54px 110px;gap:0 12px;align-items:center}
+.hhead{font-size:11px;letter-spacing:.08em;color:var(--dim);padding:0 12px 4px}
+.hrow{width:100%;text-align:left;padding:11px 12px;border:1px solid var(--line);border-top:0;background:rgba(3,9,26,.9);color:inherit;font:inherit;cursor:pointer}
+#histList .hrow:first-child{border-top:1px solid var(--line)}.hrow:hover,.hrow[aria-expanded=true]{background:rgba(40,110,220,.2)}
+.hrow .ti{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hrow .ago{font-size:13px;color:var(--dim)}.hrow .ago.new{color:#ffd27a;font-weight:700}.hrow .ago.far{opacity:.6}
+.hrow .cnt{font-size:13px;color:var(--dim)}.hrow .keys{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden}.hrow .keys b{display:inline-block;min-width:26px;text-align:center;padding:2px 6px;margin-right:6px;border:1px solid var(--cy);color:var(--cy);font-weight:700}
+.hdet{border:1px solid var(--line);border-top:0;background:rgba(8,22,52,.9);padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.hdet ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:4px 14px;font-size:13px;color:var(--dim)}.hdet li{display:contents}.hdet li b{color:var(--cy)}
+@media(max-width:640px){.hhead,.hrow{grid-template-columns:minmax(0,1fr) 70px 40px 64px;gap:0 8px}}
 #shelfList{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0;padding-right:4px}
 .month{font:700 14px/1 var(--f-d);letter-spacing:.14em;color:var(--cy);margin:8px 0 0;padding-bottom:5px;border-bottom:1px solid var(--line)}
 .scard{border:1px solid var(--line);background:rgba(3,9,26,.9);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
@@ -316,7 +326,16 @@ button:disabled{opacity:.4;cursor:default}
       <div id="shelfList"></div>
     </div>
   </section>
-  <section class="view narrow" id="v-key" aria-label="키 변환기">
+  <section class="view" id="v-hist" aria-label="곡 기록">
+    <div class="panel">
+      <div class="phead"><span class="eyebrow">곡 기록 <span class="tag" id="histCount"></span></span><input class="field" id="histSearch" type="search" placeholder="곡 제목 찾기" aria-label="곡 제목 찾기" autocomplete="off" style="width:min(100%,260px)"></div>
+      <div class="row hsort" role="group" aria-label="정렬"><button class="btn ghost" type="button" data-hs="recent">최근 순</button><button class="btn ghost" type="button" data-hs="count">많이 한 순</button><button class="btn ghost" type="button" data-hs="old">오래 안 한 순</button></div>
+      <p class="hint">서재에 저장한 콘티에서 자동으로 모아요. 곡을 누르면 날짜별 기록이 펼쳐져요.</p>
+      <div class="hhead" aria-hidden="true"><span>곡</span><span>마지막</span><span>횟수</span><span>키</span></div>
+      <div id="histList"></div>
+    </div>
+  </section>
+  <section class="view narrow" id="v-key" aria-label="키 변환기" hidden>
     <div class="panel">
       <div class="phead"><span class="eyebrow">키 변환기</span><span class="tag">코드 글자만 옮겨요</span></div>
       <div class="tr">
@@ -356,7 +375,7 @@ button:disabled{opacity:.4;cursor:default}
   </section>
   <div id="quick">
     <div id="quickMenu" hidden>
-      <button type="button" data-pop="set">설정</button><button type="button" data-pop="conti">콘티 · 유튜브</button><button type="button" data-pop="key">키 변환기</button><button type="button" data-pop="lib">보관함</button><button type="button" data-pop="shelf">서재</button><button type="button" data-pop="work">작업대</button><button type="button" data-pop="log">기록</button>
+      <button type="button" data-pop="set">설정</button><button type="button" data-pop="conti">콘티 · 유튜브</button><button type="button" data-pop="hist">곡 기록</button><button type="button" data-pop="lib">보관함</button><button type="button" data-pop="shelf">서재</button><button type="button" data-pop="work">작업대</button><button type="button" data-pop="log">기록</button>
     </div>
     <button type="button" id="quickBtn" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 16L6 7M16 16l11-6M16 16l8 11M16 16L7 25M6 7l-3 1M27 10l2-4M24 27l3 2M7 25l-4 1"/><circle cx="6" cy="7" r="2"/><circle cx="27" cy="10" r="2"/><circle cx="24" cy="27" r="2"/><circle cx="7" cy="25" r="2"/><circle class="c" cx="16" cy="16" r="4"/></svg><span id="quickLabel">바로 열기</span></button>
   </div>
@@ -468,8 +487,8 @@ function trim(x){return x.trim()}
 function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(trim).filter(Boolean);return a.length?a:["코어"]}
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
-var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",key:"키 변환기",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-16";
+var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-17";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1263,6 +1282,76 @@ function renderShelf(){
     host.appendChild(el);
   });
 }
+/* ---------- 곡 기록: 서재의 콘티에서 곡별로 모은다 ---------- */
+var histSort="recent", histOpen=null;
+function agoOf(iso){
+  var p=dparts(iso);if(!p)return {t:"날짜 없음",d:1e9,c:"far"};
+  var n=new Date(), d=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(p.y,p.m-1,p.d))/864e5);
+  if(d<0)return {t:p.m+"월 "+p.d+"일 예정",d:d,c:"new"};
+  if(d<7)return {t:d===0?"오늘":"이번 주",d:d,c:"new"};
+  if(d<14)return {t:"지난주",d:d,c:"new"};
+  if(d<56)return {t:Math.round(d/7)+"주 전",d:d,c:d<28?"new":""};
+  if(d<365)return {t:Math.round(d/30.4)+"달 전",d:d,c:d>150?"far":""};
+  return {t:Math.floor(d/365)+"년 전",d:d,c:"far"};
+}
+function histData(){
+  var map={}, out=[];
+  shelf.forEach(function(e){e.songs.forEach(function(s,i){
+    var k=norm(s.title);if(!k)return;
+    var h=map[k]||(map[k]={id:k,title:s.title,uses:[]});
+    h.uses.push({title:s.title,date:e.date||"",svc:e.svc||"",n:i+1,to:s.to||s.from||"",from:s.from||"",ver:s.ver||"",yt:s.yt||"",form:s.form||"",saved:e.saved||0});
+  })});
+  Object.keys(map).forEach(function(k){
+    var h=map[k], kc={};
+    h.uses.sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.saved-a.saved});
+    h.last=h.uses[0];h.title=h.last.title;h.ago=agoOf(h.last.date);
+    h.uses.forEach(function(u){if(u.to)kc[u.to]=(kc[u.to]||0)+1});
+    h.keys=Object.keys(kc).sort(function(a,b){return kc[b]-kc[a]});h.key=h.keys[0]||"";
+    out.push(h);
+  });
+  return out.sort(function(a,b){return a.ago.d-b.ago.d||b.uses.length-a.uses.length});
+}
+function renderHist(){
+  var host=$("histList"), q=norm($("histSearch").value), all=histData(), list=all.filter(function(h){return !q||h.id.indexOf(q)>=0});
+  if(histSort==="count")list.sort(function(a,b){return b.uses.length-a.uses.length||a.ago.d-b.ago.d});
+  if(histSort==="old")list.sort(function(a,b){return b.ago.d-a.ago.d});
+  $("histCount").textContent=all.length+"곡";host.textContent="";
+  [].forEach.call(document.querySelectorAll("[data-hs]"),function(b){b.setAttribute("aria-pressed",b.dataset.hs===histSort)});
+  if(!list.length){var em=document.createElement("p");em.className="empty";em.textContent=all.length?"찾는 곡이 없어요.":"아직 기록이 없어요. 콘티 서랍에서 “서재에 저장”을 누르면 곡별 기록이 여기에 쌓여요.";host.appendChild(em);return}
+  list.forEach(function(h){
+    var b=document.createElement("button"), open=histOpen===h.id, mk=function(c,t){var e=document.createElement("span");e.className=c;e.textContent=t;b.appendChild(e);return e};
+    b.type="button";b.className="hrow";b.dataset.hist=h.id;b.setAttribute("aria-expanded",open);
+    mk("ti",h.title);mk("ago "+h.ago.c,h.ago.t);mk("cnt",h.uses.length+"번");
+    var ks=mk("keys","");if(h.key){var kb=document.createElement("b");kb.textContent=h.key;ks.appendChild(kb)}ks.appendChild(document.createTextNode(h.keys.slice(1).join(" ")));
+    host.appendChild(b);
+    if(!open)return;
+    var d=document.createElement("div"), ul=document.createElement("ul"), r=document.createElement("div");d.className="hdet";
+    h.uses.forEach(function(u){
+      var li=document.createElement("li"), a=document.createElement("span"), k=document.createElement("b"), c=document.createElement("span");
+      a.textContent=dLong(u.date)||"날짜 없음";k.textContent=u.to||"—";c.textContent=u.n+"번째 곡"+(u.svc?" · "+u.svc:"")+(u.ver?" · ※ "+u.ver:"");
+      li.appendChild(a);li.appendChild(k);li.appendChild(c);ul.appendChild(li);
+    });
+    r.className="r";r.innerHTML='<button class="btn" type="button" data-hact="add">이번 콘티에 넣기</button>'+(/^https:\/\//i.test(h.last.yt)?'<button class="btn ghost" type="button" data-hact="yt">유튜브 열기</button>':'');
+    d.dataset.histd=h.id;d.appendChild(ul);d.appendChild(r);host.appendChild(d);
+  });
+}
+function histAdd(h){
+  var u=h.last, rec=findLib(h.title), fill=function(){var s=state.songs[state.songs.length-1];s.title=h.title;if(!s.form)s.form=u.form||"";s.from=s.from||u.from;s.to=u.to||s.to;s.yt=u.yt||"";s.ver=u.ver||""};
+  var blank=state.songs.length===1&&!state.songs[0].title&&!state.songs[0].form&&!state.songs[0].images.length;
+  if(blank)state.songs=[];
+  return (rec?libInsert(rec).then(fill,function(){newSong({});fill()}):Promise.resolve().then(function(){newSong({});fill()})).then(function(){
+    syncInputs();touch();log("곡 기록에서 넣음 · "+h.title);toast("“"+h.title+"”을 이번 콘티 "+state.songs.length+"번째 곡으로 넣었어요."+(rec?" 보관함 악보도 같이 꺼냈어요.":""));
+  });
+}
+$("histSearch").addEventListener("input",renderHist);
+document.querySelector(".hsort").addEventListener("click",function(e){var b=e.target.closest("[data-hs]");if(b){histSort=b.dataset.hs;renderHist()}});
+$("histList").addEventListener("click",function(e){
+  var a=e.target.closest("[data-hact]");
+  if(a){var id=a.closest("[data-histd]").dataset.histd, h=histData().filter(function(x){return x.id===id})[0];if(!h)return;
+    if(a.dataset.hact==="yt"){window.open(h.last.yt,"_blank","noopener");return}
+    a.disabled=true;histAdd(h).then(function(){a.disabled=false});return}
+  var b=e.target.closest("[data-hist]");if(b){histOpen=histOpen===b.dataset.hist?null:b.dataset.hist;renderHist()}
+});
 function shelfLoad(e){
   state.songs.forEach(function(s){s.images.forEach(function(r){idb("img","readwrite",function(st){return st.delete(r.id)});if(r.orig)idb("img","readwrite",function(st){return st.delete(r.orig)});delete imgs[r.id]})});
   var pd=dparts(e.date);if(pd&&/^\d+월_\d+일_SF$/.test(state.name||""))state.name=pd.m+"월_"+pd.d+"일_SF";
@@ -1395,7 +1484,7 @@ function coreInfo(){
 }
 function byNum(n){var s=state.songs[Number(n)-1];if(!s)throw new Error("곡 번호 "+n+"는 없어요. 지금은 "+state.songs.length+"곡이에요.");return s}
 function cleanForm(f){return String(f||"").split("\n").map(function(l){return l.trim().replace(/\s*[–—]\s*|\s+-\s+/g," – ")}).join("\n")}
-var GO={conti:"conti","콘티":"conti",shelf:"shelf","서재":"shelf",work:"work","작업대":"work",library:"lib",lib:"lib","보관함":"lib",key:"key","키 변환기":"key",settings:"set",set:"set","설정":"set",log:"log","기록":"log",home:"home","홈":"home"};
+var GO={conti:"conti","콘티":"conti",shelf:"shelf","서재":"shelf",work:"work","작업대":"work",library:"lib",lib:"lib","보관함":"lib",hist:"hist","곡 기록":"hist",history:"hist",settings:"set",set:"set","설정":"set",log:"log","기록":"log",home:"home","홈":"home"};
 var TOOLS=[
  {name:"add_song",description:"콘티 맨 끝에 빈 곡을 추가한다(악보 그림 없이). 추가된 곡의 번호를 돌려준다.",
   inputSchema:{type:"object",properties:{title:{type:"string"},form:{type:"string",description:"송폼 순서. 예: Intro – A – B – C – Inter – C. 줄바꿈은 \\n"},from_key:{type:"string"},to_key:{type:"string"}}},
@@ -1417,7 +1506,7 @@ var TOOLS=[
   execute:function(a){var s=byNum(a.number);if(a.url!=null)s.yt=String(a.url).trim();if(a.version!=null)s.ver=String(a.version);changed();renderConti(true);log(a.number+"번 곡 유튜브 링크");return "넣음"}},
  {name:"save_conti_to_shelf",description:"지금 콘티(날짜, 제목, 인도자, 곡과 키, 유튜브 링크)를 서재에 저장한다.",
   execute:function(){shelfSave();return "서재에 "+shelf.length+"개"}},
- {name:"transpose_chords",description:"코드 진행 글자를 원키에서 바꿀 키로 옮긴 결과를 돌려주고, 키 변환기 서랍에도 채운다.",
+ {name:"transpose_chords",description:"코드 진행 글자를 원키에서 바꿀 키로 옮긴 결과를 돌려준다.",
   inputSchema:{type:"object",properties:{chords:{type:"string"},from_key:{type:"string"},to_key:{type:"string"}},required:["chords","from_key","to_key"]},
   execute:function(a){state.tr={text:String(a.chords||""),from:normKey(a.from_key),to:normKey(a.to_key)};syncInputs();persist();log("키 변환 "+state.tr.from+" → "+state.tr.to);return $("trOut").textContent}},
  {name:"set_sheet",description:"시트 전체 설정을 바꾼다: 제목·날짜·인도자, PDF 파일 이름, 설교 후 찬양 곡명 목록, 초록 형광펜, 박스에 키 표시, 한 장에 넣을 곡 수(1~6), 단 수(0은 자동, 1~4), 악보를 칸에 꽉 채울지. 준 것만 바뀐다.",
@@ -1464,7 +1553,7 @@ function quickCmd(t){
   var m=/보관함에서\s*(.+?)\s*(?:악보)?(?:을|를)?\s*(?:좀\s*)?(?:넣어|불러|가져|열어|꺼내)/.exec(t), r;
   if(m){r=findLib(m[1]);if(!r)return "보관함에 “"+m[1]+"”는 없어요.";return libInsert(r).then(function(){openView("work");return "보관함에서 “"+r.title+"”를 꺼내 작업대에 넣었어요."})}
   if(/닫아|돌아가/.test(t)){openView("home");return NAME()+" 화면으로 돌아왔어요."}
-  var map=[["work",/작업대|송폼/],["conti",/콘티|유튜브|공지/],["shelf",/서재|도서관|지난/],["lib",/보관함|서랍|라이브러리/],["key",/키\s*변환/],["set",/설정|옵션/],["log",/기록|로그/],["home",/홈|처음|메인/]];
+  var map=[["work",/작업대|송폼/],["conti",/콘티|유튜브|공지/],["shelf",/서재|도서관|지난/],["lib",/보관함|서랍|라이브러리/],["hist",/곡\s*기록|기록.*곡|언제.*했/],["set",/설정|옵션/],["log",/기록|로그/],["home",/홈|처음|메인/]];
   var tc=t.replace(/\s+/g,"");
   for(var i=0;i<map.length;i++)if(map[i][1].test(tc)){openView(map[i][0]);return sect(map[i][0])+" 열었어요."}
   var q=norm(t.replace(/(열어|보여|켜|꺼내|불러|가져).*$/,"").replace(/(악보|곡|파일)?\s*(을|를|좀)?\s*$/,""));
@@ -1577,7 +1666,7 @@ use("dictation").then(function(d){
 /* ---------- 서랍 열고 닫기 ---------- */
 var mainEl=$("main"), nodePos={}, fire=null;
 var pop=null;
-function refreshView(v){if(v==="work"){buildSongs();render()}if(v==="lib")renderLib();if(v==="conti")renderConti(true);if(v==="shelf")renderShelf()}
+function refreshView(v){if(v==="work"){buildSongs();render()}if(v==="lib")renderLib();if(v==="conti")renderConti(true);if(v==="shelf")renderShelf();if(v==="hist")renderHist()}
 function closePop(){if(pop){$("v-"+pop).classList.remove("pop");pop=null}$("quickLabel").textContent="바로 열기";$("quickMenu").hidden=true;$("quickBtn").setAttribute("aria-expanded","false")}
 function openPop(v){closePop();if(v===view||!SECT[v]||v==="home")return;pop=v;$("v-"+v).classList.add("pop");refreshView(v);$("quickLabel").textContent=SECT[v]+" 닫기";log(SECT[v]+" 팝업")}
 $("quickBtn").addEventListener("click",function(){
@@ -1611,7 +1700,7 @@ var brain=$("brain"), bctx=brain.getContext("2d"), hudEl=$("hud"), BW=0, BH=0, h
   DECO.forEach(function(p,i){near(p,i,2).forEach(function(n){EDGES.push([p,DECO[n[0]]])})});
   near([0,0,0],-1,9).forEach(function(n){EDGES.push([[0,0,0],DECO[n[0]]])});
   for(var i=0;i<18;i++)SPARKS.push({e:Math.floor(rnd()*EDGES.length),t:rnd(),v:.25+rnd()*.5});
-  ["work","lib","conti","shelf","key","set","log"].forEach(function(id,i){LINKS[id]={t:rnd(),v:.2+rnd()*.25}});
+  ["work","lib","conti","shelf","hist","set","log"].forEach(function(id,i){LINKS[id]={t:rnd(),v:.2+rnd()*.25}});
 })();
 function hrow(a,b,cls){var l=document.createElement("li"),k=document.createElement("span"),v=document.createElement("span");k.className="k";k.textContent=a;v.textContent=b;if(cls)v.className=cls;l.appendChild(k);l.appendChild(v);return l}
 function hbtn(kind,id,a,b){var l=document.createElement("li"),bt=document.createElement("button"),k=document.createElement("span"),v=document.createElement("span");bt.type="button";bt.className="sat";bt.dataset.kind=kind;bt.dataset.id=id;bt.title=b;k.className="k";k.textContent=a;v.textContent=b;bt.appendChild(k);bt.appendChild(v);l.appendChild(bt);return l}
@@ -1632,8 +1721,8 @@ function syncHud(){
   hfill("hConti",[hrow("제목",(state.svc||"제목 없음")+(state.leader?" · 인도 "+state.leader:""),state.svc?"":"none")].concat(state.songs.map(function(x,i){return hrow((i+1)+".",(x.title||"제목 없음")+(x.to||x.from?" ("+(x.to||x.from)+")":"")+(x.yt?"  ▶ 링크":"  · 링크 없음"))})));
   $("hShelfN").textContent=shelf.length+"개";
   hfill("hShelf",shelf.length?shelf.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.saved-a.saved}).slice(0,30).map(function(e){var p=dparts(e.date);return hrow(p?pad2(p.m)+"."+pad2(p.d):"--.--",(e.svc||"콘티")+" · "+e.songs.map(function(x){return x.title+(x.to?"("+x.to+")":"")}).join(", "))}):[hrow("—","저장한 콘티가 날짜순으로 쌓여요.","none")]);
-  $("hKeyN").textContent=state.tr.from+" → "+state.tr.to;
-  hfill("hKey",[hrow("원래",state.tr.text||"코드 진행을 적어 보세요",state.tr.text?"":"none"),hrow("결과",$("trOut").textContent||"—")]);
+  var hh=histData();$("hHistN").textContent=hh.length+"곡";
+  hfill("hHist",hh.length?hh.slice(0,12).map(function(h){return hrow(h.key||"·",h.title+"  ·  "+h.ago.t)}):[hrow("—","서재에 콘티를 저장하면 곡별 기록이 쌓여요.","none")]);
   hfill("hSet",[hrow("파일",state.name||"SF"),hrow("배치","한 장에 "+state.per+"곡 · "+(state.cols?state.cols+"단":"단 자동")),hrow("악보",state.fit==="fill"?"칸에 꽉 채우기":"원래 비율 유지"),hrow("여백",state.margin+"mm"),hrow("이름",names().join(", "))]);
   hfill("hLog",logs.length?logs.map(function(l){return hrow(l.t,l.m)}):[hrow("—","아직 기록이 없어요.","none")]);
 }
