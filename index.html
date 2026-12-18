@@ -440,7 +440,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",key:"키 변환기",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-12";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-13";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -563,7 +563,7 @@ function autoChords(s){
     return "코드 "+n+"개를 읽었어요."+(q?" 주황색 "+q+"개는 자신이 없으니 확인해 주세요 (두 번 누르면 고쳐요).":"")+(set?" 원키는 "+key+"로 봤어요.":"");
   },function(e){
     caBusy=false;
-    if(e&&e.message==="load")throw new Error("코드 읽기 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.");
+    if(e&&e.message==="load")throw new Error(SOLO?"코드 읽기 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.":"코드 자동 읽기는 홈페이지에서만 돼요. 홈페이지에서 열어 눌러 주세요.");
     throw (e instanceof Error&&/[가-힣]/.test(e.message))?e:new Error("코드를 읽지 못했어요. 다시 한 번 눌러 주세요.");
   });
 }
