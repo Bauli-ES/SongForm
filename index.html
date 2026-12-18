@@ -331,7 +331,7 @@ button:disabled{opacity:.4;cursor:default}
   <section class="view narrow" id="v-set" aria-label="설정">
     <div class="panel">
       <div class="phead"><span class="eyebrow">시트 설정</span></div>
-      <label class="chk" for="optHl"><input type="checkbox" id="optHl"> 형광펜으로 칠하기 (A[영혁] → 이름만 칠하고 괄호는 숨김)</label>
+      <label class="chk" for="optHl"><input type="checkbox" id="optHl"> 형광펜으로 칠하기 (A[영혁] → 괄호째 색칠)</label>
       <div class="row hlrow"><label for="hlName">이름 색</label><input type="color" id="hlName"><label for="hlLyric">가사 색 (~로 시작하는 메모)</label><input type="color" id="hlLyric"><button class="btn ghost" type="button" id="hlReset">기본 색으로</button></div>
       <label class="eyebrow" for="team" style="margin-top:4px">자주 맡기는 팀원</label>
       <div class="row"><button class="btn ghost" type="button" id="teamOpen">팀원 목록 열기</button><span class="tag" id="teamCnt"></span></div>
@@ -469,7 +469,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",key:"키 변환기",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-15";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-16";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -630,7 +630,7 @@ function words(line){
     w.split(/(\[[^\]]*\])/).forEach(function(p,pi){
       if(!p)return;
       var b=/^\[([^\]]*)\]$/.exec(p);
-      if(b){var t=b[1].trim();if(t)runs.push(state.hl?{t:t,s:true,hl:/^[~…∼〜]/.test(t)?"l":"n"}:{t:"["+t+"]",s:true});return}
+      if(b){var t=b[1].trim();if(t){var r={t:"["+t+"]",s:true};if(state.hl)r.hl=/^[~…∼〜]/.test(t)?"l":"n";runs.push(r)}return}
       var im=!pi&&/^(inter\d*)(.*)$/i.exec(p);
       if(im){runs.push({t:im[1],i:true});p=im[2]}
       p.split(/([가-힣ㄱ-ㅎㅏ-ㅣ]+)/).forEach(function(q,qi){if(q)runs.push({t:q,s:qi%2===1})});
