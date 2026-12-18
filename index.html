@@ -172,7 +172,7 @@ button:disabled{opacity:.4;cursor:default}
 .chip{min-width:34px;padding:4px 8px;border:1px solid var(--cy2);border-radius:3px;background:rgba(56,150,255,.07);font:600 14px/1.2 var(--f-d);letter-spacing:.04em}
 .chip:hover{background:rgba(56,150,255,.22);border-color:var(--cy)}
 .chip.fx{border-color:var(--line);color:var(--dim)}
-.barrow{padding:6px 8px;border:1px dashed var(--cy2)}.noterow{flex-wrap:wrap}.noterow .field{flex:1 1 140px;min-width:120px}.hlrow input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--cy2);background:none;cursor:pointer}.barn{min-width:34px;text-align:center;font:700 20px/1 var(--f-d);color:var(--cy)}
+.barrow{padding:6px 8px;border:1px dashed var(--cy2)}.noterow{flex-wrap:wrap}.teamlist{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px;min-height:34px;max-height:40vh;overflow:auto}.teamlist .chip{font-size:14px;padding:7px 12px}.teamlist .chip.del{border-color:#ff7a7a;color:#ffb3b3}.teamlist .none{font-size:13px;opacity:.7}#teamDlg{min-width:min(420px,92vw)}#teamDlg .row{display:flex;flex-wrap:nowrap;gap:8px;margin-top:10px}#teamDlg .field{flex:1;min-width:0}.noterow .field{flex:1 1 140px;min-width:120px}.hlrow input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--cy2);background:none;cursor:pointer}.barn{min-width:34px;text-align:center;font:700 20px/1 var(--f-d);color:var(--cy)}
 .song .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .song .row label{font-size:12px;color:var(--dim)}
 .song select{width:66px;padding:5px 6px}
@@ -334,8 +334,8 @@ button:disabled{opacity:.4;cursor:default}
       <label class="chk" for="optHl"><input type="checkbox" id="optHl"> 형광펜으로 칠하기 (A[영혁] → 이름만 칠하고 괄호는 숨김)</label>
       <div class="row hlrow"><label for="hlName">이름 색</label><input type="color" id="hlName"><label for="hlLyric">가사 색 (~로 시작하는 메모)</label><input type="color" id="hlLyric"><button class="btn ghost" type="button" id="hlReset">기본 색으로</button></div>
       <label class="eyebrow" for="team" style="margin-top:4px">자주 맡기는 팀원</label>
-      <input class="field" id="team" autocomplete="off" placeholder="쉼표로 나눠 적어요. 예: 영혁, 은서, 하늘">
-      <p class="hint">작업대에서 송폼을 짤 때 [ ] 버튼을 누르면 이 이름들이 바로 누를 수 있게 나와요.</p>
+      <div class="row"><button class="btn ghost" type="button" id="teamOpen">팀원 목록 열기</button><span class="tag" id="teamCnt"></span></div>
+      <p class="hint">여기 저장한 이름은 이 기기의 이 브라우저에만 남아요. 다른 사람이 자기 기기에서 열면 자기 팀원을 따로 저장해요.</p>
       <label class="chk" for="optKey"><input type="checkbox" id="optKey"> 박스 구석에 키 표시</label>
       <label class="rng" for="optStk">구간 스티커 크기 <input type="range" id="optStk" min="10" max="30" step="1"><span id="stkV" class="tag"></span></label>
       <label class="rng" for="optMargin">종이 여백 <input type="range" id="optMargin" min="4" max="15" step="1"><span id="marginV" class="tag"></span></label>
@@ -403,6 +403,13 @@ body[data-view=home] #quick{display:none}
     <button class="btn ghost" id="btnUndo" type="button" hidden>되돌리기</button>
   </form>
 </footer>
+<dialog id="teamDlg" aria-labelledby="teamTitle">
+  <h3 id="teamTitle">팀원</h3>
+  <p class="hint" id="teamHelp"></p>
+  <div class="teamlist" id="teamList"></div>
+  <div class="row"><input class="field" id="teamNew" autocomplete="off" placeholder="새 이름" aria-label="새 팀원 이름"><button class="btn main" type="button" id="teamAdd">추가</button></div>
+  <div class="row"><button class="btn ghost" type="button" id="teamEdit">이름 지우기</button><button class="btn ghost" type="button" id="teamNo">닫기</button></div>
+</dialog>
 <dialog id="chDlg" aria-labelledby="chTitle">
   <h3 id="chTitle">코드 넣기 · 키 변환 시험</h3>
   <ol>
@@ -439,6 +446,16 @@ var FLATKEYS={F:1,Bb:1,Eb:1,Ab:1,Db:1};
 var CHIPS=["Intro","A","A1","A2","A3","B","B1","B2","C","C1","C2","D","Inter","Inter1","Inter2","Inter3","Tag","Bis","Outro"];
 var barFor=null, barN=8, noteFor=null;
 function teamList(){return String(state.team||"").split(/[,，\n]/).map(function(x){return x.trim()}).filter(Boolean).slice(0,20)}
+var teamFor=null, teamDel=false;
+function saveTeam(list){state.team=list.join(", ");persist();syncInputs()}
+function drawTeam(){
+  var L=teamList(), box=$("teamList");box.innerHTML="";
+  if(!L.length){var e=document.createElement("span");e.className="none";e.textContent="아직 저장한 이름이 없어요. 아래에 적고 추가를 눌러 주세요.";box.appendChild(e)}
+  L.forEach(function(n,i){var b=document.createElement("button");b.type="button";b.className="chip"+(teamDel?" del":"");b.dataset.i=i;b.textContent=teamDel?n+" ×":n;b.setAttribute("aria-label",teamDel?n+" 지우기":n+(teamFor?" 넣기":""));box.appendChild(b)});
+  $("teamHelp").textContent=teamDel?"지울 이름을 눌러 주세요.":teamFor?"이름을 누르면 송폼에 바로 들어가요.":"송폼을 짤 때 [ ] → 팀원 을 누르면 이 이름들이 나와요.";
+  $("teamEdit").textContent=teamDel?"지우기 끝":"이름 지우기";$("teamEdit").hidden=!L.length;
+}
+function openTeam(songId){teamFor=songId;teamDel=false;$("teamNew").value="";drawTeam();$("teamDlg").showModal();if(!teamList().length)$("teamNew").focus()}
 function addNote(s,txt){
   txt=String(txt||"").replace(/[\[\]\n]/g," ").replace(/\s+/g," ").trim();
   if(!txt){toast("이름이나 가사를 적어 주세요.");return false}
@@ -452,7 +469,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",key:"키 변환기",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-14";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-15";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -949,7 +966,7 @@ function buildSongs(){
       '<div class="chips">'+CHIPS.map(function(c){return '<button type="button" class="chip" data-chip="'+c+'">'+c+'</button>'}).join("")+
       '<button type="button" class="chip fx" data-act="bo" aria-label="마디 수 넣기 시작">(</button><button type="button" class="chip fx" data-act="no" aria-label="이름이나 가사 메모 넣기">[ ]</button><button type="button" class="chip fx" data-act="nl" aria-label="줄바꿈">↵</button><button type="button" class="chip fx" data-act="bk" aria-label="마지막 항목 지우기">⌫</button></div>'+
       (barFor===s.id?'<div class="row barrow"><span class="tag">마디 수</span><button type="button" class="chip" data-act="bm" aria-label="하나 줄이기">−</button><b class="barn" aria-live="polite">'+barN+'</b><button type="button" class="chip" data-act="bp" aria-label="하나 늘리기">+</button><button type="button" class="chip fx" data-bar="4">4</button><button type="button" class="chip fx" data-bar="8">8</button><button type="button" class="chip fx" data-bar="16">16</button><button type="button" class="chip" data-act="bc" aria-label="마디 수 넣기 완료">)</button></div>':'')+
-      (noteFor===s.id?'<div class="row barrow noterow"><span class="tag">이름 · 가사</span>'+teamList().map(function(n){return '<button type="button" class="chip" data-note="'+esc(n)+'">'+esc(n)+'</button>'}).join("")+'<input class="field" id="nt-'+s.id+'" data-note-in autocomplete="off" placeholder="이름, 또는 ~ 가사 끝부분"><button type="button" class="chip" data-act="nc">넣기</button></div>':'')+
+      (noteFor===s.id?'<div class="row barrow noterow"><span class="tag">이름 · 가사</span>'+'<button type="button" class="chip" data-act="tm">팀원</button><input class="field" id="nt-'+s.id+'" data-note-in autocomplete="off" placeholder="이름, 또는 ~ 가사 끝부분"><button type="button" class="chip" data-act="nc">넣기</button></div>':'')+
       '<textarea class="field" id="f-'+s.id+'" data-f="form" rows="3" aria-label="송폼 순서" placeholder="위 버튼을 누르거나 직접 적어요">'+esc(s.form)+'</textarea>'+
       '<div class="row"><label for="k1-'+s.id+'">원키</label><select class="field" id="k1-'+s.id+'" data-f="from">'+opts(s.from,true)+'</select><span class="arrow">→</span>'+
       '<label for="k2-'+s.id+'">연주키</label><select class="field" id="k2-'+s.id+'" data-f="to">'+opts(s.to,true)+'</select></div>'+
@@ -1010,6 +1027,7 @@ songsEl.addEventListener("click",function(e){
   if(a==="chclr"){s.images.forEach(function(r){r.chords=[]});log("코드 지움"+(s.title?" · "+s.title:""));touch();render();return}
   if(a==="bo"){barFor=barFor===s.id?null:s.id;noteFor=null;buildSongs();return}
   if(a==="no"){noteFor=noteFor===s.id?null:s.id;barFor=null;buildSongs();var ni=$("nt-"+s.id);if(ni)ni.focus();return}
+  if(a==="tm"){openTeam(s.id);return}
   if(a==="nc"){var nv=$("nt-"+s.id);if(addNote(s,nv&&nv.value)){noteFor=null;buildSongs()}return}
   if(a==="bm"||a==="bp"){barN=clamp(barN+(a==="bp"?1:-1),1,64);var bn=songsEl.querySelector(".barn");if(bn)bn.textContent=barN;return}
   if(a==="bc"){if(!(s.form||"").trim()){toast("먼저 Intro나 Inter 같은 구간을 눌러 주세요.");return}setForm(s,s.form.replace(/\s+$/,"")+"("+barN+")");barFor=null;buildSongs();return}
@@ -1029,6 +1047,24 @@ $("chOk").addEventListener("click",function(){
   try{var msg=applyChords(s,$("chText").value);$("chDlg").close();toast(msg)}catch(e){$("chErr").textContent=e.message}
 });
 $("chNo").addEventListener("click",function(){$("chDlg").close()});
+$("teamNo").addEventListener("click",function(){$("teamDlg").close()});
+$("teamEdit").addEventListener("click",function(){teamDel=!teamDel;drawTeam()});
+function teamAddNow(){
+  var v=$("teamNew").value.replace(/[\[\],，\n]/g," ").replace(/\s+/g," ").trim(), L=teamList();
+  if(!v)return;
+  if(L.indexOf(v)>=0){toast("이미 있는 이름이에요.");return}
+  if(L.length>=20){toast("이름은 20명까지 저장할 수 있어요.");return}
+  L.push(v);saveTeam(L);$("teamNew").value="";teamDel=false;drawTeam();$("teamNew").focus();
+}
+$("teamAdd").addEventListener("click",teamAddNow);
+$("teamNew").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.isComposing){e.preventDefault();teamAddNow()}});
+$("teamList").addEventListener("click",function(e){
+  var b=e.target.closest("[data-i]");if(!b)return;
+  var L=teamList(), n=L[+b.dataset.i];
+  if(teamDel){L.splice(+b.dataset.i,1);saveTeam(L);if(!L.length)teamDel=false;drawTeam();return}
+  var s=state.songs.filter(function(x){return x.id===teamFor})[0];
+  if(s&&addNote(s,n)){noteFor=null;buildSongs();$("teamDlg").close()}
+});
 $("btnAdd").addEventListener("click",function(){var s=newSong({});touch();log("곡 추가");var f=$("t-"+s.id);if(f)f.focus()});
 
 /* ---------- 보관함: 올린 악보를 구간과 함께 남겨 두고 다시 꺼낸다 ---------- */
@@ -1250,7 +1286,7 @@ $("shelfList").addEventListener("click",function(ev){
 /* ---------- 설정 · 키 변환기 ---------- */
 function runTr(){$("trOut").textContent=transpose(state.tr.text,state.tr.from,state.tr.to);syncHud()}
 function syncInputs(){
-  $("docName").value=state.name||"";$("optHl").checked=!!state.hl;$("hlName").value=state.hlName;$("hlLyric").value=state.hlLyric;$("team").value=state.team;$("optKey").checked=!!state.showKey;$("sermon").value=state.sermon;
+  $("docName").value=state.name||"";$("optHl").checked=!!state.hl;$("hlName").value=state.hlName;$("hlLyric").value=state.hlLyric;$("teamCnt").textContent=teamList().length?teamList().length+"명 저장됨":"아직 없음";$("optKey").checked=!!state.showKey;$("sermon").value=state.sermon;
   $("optStk").value=state.stk;$("stkV").textContent=state.stk+"PT";$("optMargin").value=state.margin;$("marginV").textContent=state.margin+"MM";
   syncMeta();$("mDraft").value=state.draft;$("optHead").checked=!!state.head;$("optCHead").checked=!!state.cHead;
   $("wake").value=state.wake;$("notes").value=state.notes.join("\n");$("optVoice").checked=!!state.voice;$("optWake").checked=!!state.needWake;$("selPer").value=state.per;$("selCols").value=state.cols;$("selFit").value=state.fit;
@@ -1261,7 +1297,7 @@ $("optHl").addEventListener("change",function(e){state.hl=e.target.checked;chang
 $("hlName").addEventListener("input",function(e){state.hlName=e.target.value;changed()});
 $("hlLyric").addEventListener("input",function(e){state.hlLyric=e.target.value;changed()});
 $("hlReset").addEventListener("click",function(){state.hlName="#7dff6b";state.hlLyric="#ffe84d";syncInputs();changed()});
-$("team").addEventListener("change",function(e){state.team=e.target.value;persist();buildSongs()});
+$("teamOpen").addEventListener("click",function(){openTeam(null)});
 $("optKey").addEventListener("change",function(e){state.showKey=e.target.checked;changed()});
 $("optStk").addEventListener("input",function(e){state.stk=+e.target.value;$("stkV").textContent=state.stk+"PT";changed()});
 $("optMargin").addEventListener("input",function(e){state.margin=+e.target.value;$("marginV").textContent=state.margin+"MM";changed()});
