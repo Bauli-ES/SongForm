@@ -420,6 +420,14 @@ select.field:hover{border-color:var(--cy2)}.song select{width:74px}.lcard select
         <p class="hint" id="notesHint"></p>
         </div>
       </div>
+      <div class="sc" id="scApp" hidden>
+        <h3>앱 설치 · 공유</h3><p class="sd">폰과 컴퓨터에 앱처럼 설치하고, 팀원에게 주소를 보내요.</p>
+        <div class="sb">
+        <div class="sr"><span class="lb">이 기기에 설치<small>홈 화면이나 Dock에 코어 아이콘이 생겨요</small></span><div class="ct"><button class="btn" type="button" id="setInstall">설치 방법 보기</button></div></div>
+        <div class="sr"><span class="lb">주소 공유<small>받은 사람도 같은 방법으로 설치할 수 있어요</small></span><div class="ct"><button class="btn" type="button" id="setShare">주소 보내기</button></div></div>
+        <p class="hint">보관함, 서재, 팀원 목록은 기기마다 따로 저장돼요. 주소를 보내도 내 자료가 함께 가지는 않아요.</p>
+        </div>
+      </div>
       <div class="sc">
         <h3>설교 후 찬양</h3><p class="sd">카톡 공지에 함께 들어가는 곡이에요. 곡명을 한 줄에 하나씩 적어요.</p>
         <div class="sb">
@@ -446,7 +454,10 @@ body[data-view=home] #quick{display:none}
 #quickBtn svg{width:30px;height:30px;fill:none;stroke:var(--cy);stroke-width:1.5;stroke-linecap:round}
 #quickBtn svg circle.c{fill:#bfe0ff;stroke:none;animation:blink 2.2s ease-in-out infinite}
 #btnAi{display:inline-flex;align-items:center;gap:7px}#btnAi[hidden]{display:none}.aidot{width:8px;height:8px;border-radius:50%;background:#6b7fa8;flex:none}#btnAi.on .aidot{background:#5dffa0;box-shadow:0 0 8px #5dffa0}
-#aiDlg,#teamDlg{background:var(--panel);color:var(--ink);border:1px solid var(--cy2);border-radius:6px;padding:18px 20px;max-height:92vh;overflow:auto}#aiDlg::backdrop,#teamDlg::backdrop{background:rgba(1,4,14,.7)}#aiDlg h3,#teamDlg h3{margin:0 0 8px;font:700 18px/1.3 var(--f-b)}#aiDlg{width:min(520px,94vw)}#aiDlg .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}#aiDlg .field{flex:1;min-width:0}#aiDlg .eyebrow{display:block;margin-top:12px}
+@media(max-width:700px){html,body{overflow-x:hidden;max-width:100%}.top .name{flex-wrap:wrap;width:100%;min-width:0}.top .name .field{flex:1 1 120px;min-width:0;width:auto}}
+#instBar{position:fixed;left:10px;right:10px;bottom:10px;z-index:9999;display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--cy);border-radius:10px;background:rgba(5,17,58,.97);box-shadow:0 6px 24px rgba(0,0,0,.6);font-size:13.5px}#instBar[hidden]{display:none}#instBar span{flex:1}
+#instDlg{width:min(480px,94vw)}#instDlg .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}#instDlg .field{flex:1;min-width:0}#instDlg .eyebrow{display:block;margin-top:12px}
+#aiDlg,#teamDlg,#instDlg{background:var(--panel);color:var(--ink);border:1px solid var(--cy2);border-radius:6px;padding:18px 20px;max-height:92vh;overflow:auto}#aiDlg::backdrop,#teamDlg::backdrop,#instDlg::backdrop{background:rgba(1,4,14,.7)}#aiDlg h3,#teamDlg h3,#instDlg h3{margin:0 0 8px;font:700 18px/1.3 var(--f-b)}#aiDlg{width:min(520px,94vw)}#aiDlg .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}#aiDlg .field{flex:1;min-width:0}#aiDlg .eyebrow{display:block;margin-top:12px}
 .aiseg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:12px 0 4px}.aiseg button{flex:1;padding:9px 0;background:none;border:0;color:var(--dim);font-weight:700}.aiseg button+button{border-left:1px solid var(--line)}.aiseg button[aria-pressed=true]{background:rgba(60,150,255,.3);color:#fff}
 .aisteps{margin:8px 0 0;padding-left:20px;font-size:13.5px;line-height:1.6}#aiMsg{min-height:18px;margin:8px 0}#aiMsg.bad{color:#ffb3b3}#aiMsg.ok{color:#9dffc4}
 /* 설정: 구역마다 카드 하나, 줄마다 왼쪽은 이름 · 오른쪽은 조절 */
@@ -527,6 +538,17 @@ body[data-view=home] #quick{display:none}
     <button class="btn ghost" id="btnUndo" type="button" hidden>되돌리기</button>
   </form>
 </footer>
+<dialog id="instDlg" aria-labelledby="instTitle">
+  <h3 id="instTitle">앱으로 설치</h3>
+  <p class="hint">설치하면 홈 화면이나 Dock에 코어 아이콘이 생기고, 주소창 없이 앱처럼 열려요. 무료이고 앱 장터를 거치지 않아요.</p>
+  <ol class="aisteps" id="instSteps"></ol>
+  <p class="hint" id="instState" role="status"></p>
+  <label class="eyebrow" for="instUrl">이 앱의 주소</label>
+  <div class="row"><input class="field" id="instUrl" readonly></div>
+  <p class="hint">이 주소를 받은 사람도 같은 방법으로 자기 기기에 설치할 수 있어요. 보관함과 서재는 기기마다 따로 저장돼요.</p>
+  <div class="row"><button class="btn main" type="button" id="instNow" hidden>지금 설치</button><button class="btn" type="button" id="instShare">주소 공유</button><button class="btn ghost" type="button" id="instNo">닫기</button></div>
+</dialog>
+<div id="instBar" hidden><span>이 페이지를 앱처럼 설치할 수 있어요.</span><button class="btn main" type="button" id="instBarGo">설치 방법</button><button class="btn ghost" type="button" id="instBarX" aria-label="닫기">✕</button></div>
 <dialog id="aiDlg" aria-labelledby="aiTitle">
   <h3 id="aiTitle">AI 연결</h3>
   <p class="hint">쓰고 있는 AI의 키를 한 번 넣어 두면, 이 홈페이지에서도 비서가 말을 알아듣고 대답해요. 공지 글 다듬기와 코드 읽기 검토도 함께 켜져요. 연결하지 않아도 버튼과 정해진 말로는 지금처럼 쓸 수 있어요.</p>
@@ -607,7 +629,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-35";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-36";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2289,9 +2311,35 @@ if(SOLO){
     var ic=document.createElement("link");ic.rel="apple-touch-icon";ic.href="apple-touch-icon.png";document.head.appendChild(ic);
     var fv=document.createElement("link");fv.rel="icon";fv.type="image/png";fv.href="icon-192.png";document.head.appendChild(fv);
     if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
-    var defer=null;
-    window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();defer=e;$("btnInstall").hidden=false});
-    $("btnInstall").addEventListener("click",function(){if(!defer)return;defer.prompt();defer=null;$("btnInstall").hidden=true});
+    /* 앱으로 설치 · 링크 공유 */
+    var defer=null, UA=navigator.userAgent, isIOS=/iphone|ipad|ipod/i.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1), isAnd=/android/i.test(UA), isMac=/mac/i.test(navigator.platform)&&!isIOS, isSafari=/safari/i.test(UA)&&!/chrome|crios|edg|fxios|android/i.test(UA);
+    var standalone=(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true, APPURL=location.origin+location.pathname;
+    var instSteps=function(){
+      if(isIOS)return isSafari?["화면 아래(또는 위)의 공유 버튼(네모에서 화살표가 나오는 모양)을 눌러요.","목록을 내려 “홈 화면에 추가”를 눌러요.","오른쪽 위 “추가”를 누르면 홈 화면에 코어 아이콘이 생겨요."]:["아이폰에서는 Safari로 열어야 설치할 수 있어요. 이 주소를 Safari에 붙여 넣어 열어요.","Safari의 공유 버튼을 누르고 “홈 화면에 추가”를 눌러요.","“추가”를 누르면 홈 화면에 코어 아이콘이 생겨요."];
+      if(isAnd)return ["Chrome 오른쪽 위의 점 세 개(⋮)를 눌러요.","“앱 설치” 또는 “홈 화면에 추가”를 눌러요.","“설치”를 누르면 홈 화면에 코어 아이콘이 생겨요."];
+      if(isMac&&isSafari)return ["Safari 메뉴 막대에서 “파일”을 눌러요.","“Dock에 추가”를 눌러요.","“추가”를 누르면 Dock에 코어 아이콘이 생겨요."];
+      return ["Chrome이나 Edge 주소창 오른쪽 끝의 설치 아이콘(모니터에 화살표)을 눌러요.","아이콘이 안 보이면 오른쪽 위 점 세 개(⋮) → “저장 및 공유” → “페이지를 앱으로 설치”를 눌러요.","“설치”를 누르면 앱 목록과 Dock(작업 표시줄)에 코어 아이콘이 생겨요."];
+    };
+    var instOpen=function(){
+      var ol=$("instSteps");ol.textContent="";instSteps().forEach(function(t){var li=document.createElement("li");li.textContent=t;ol.appendChild(li)});
+      $("instNow").hidden=!defer;$("instState").textContent=standalone?"지금 설치한 앱으로 열려 있어요.":defer?"아래 “지금 설치”를 누르면 바로 설치돼요.":"";$("instUrl").value=APPURL;$("instDlg").showModal();
+    };
+    var share=function(){
+      var d={title:"송폼 콘티",text:"찬양팀 송폼 시트와 콘티를 만드는 도구예요. 열어서 앱으로 설치할 수 있어요.",url:APPURL};
+      if(navigator.share){navigator.share(d).then(null,function(){});return}
+      (navigator.clipboard?navigator.clipboard.writeText(APPURL):Promise.reject()).then(function(){toast("주소를 복사했어요. 카톡이나 문자에 붙여 넣어 보내면 돼요.")},function(){$("instUrl").select();toast("주소 칸을 길게 눌러 복사해 주세요.")});
+    };
+    window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();defer=e;$("instNow").hidden=false});
+    window.addEventListener("appinstalled",function(){defer=null;standalone=true;$("btnInstall").hidden=true;$("instBar").hidden=true;toast("앱으로 설치했어요. 홈 화면의 코어 아이콘으로 열 수 있어요.")});
+    $("btnInstall").hidden=standalone;
+    $("btnInstall").addEventListener("click",instOpen);
+    $("instNow").addEventListener("click",function(){if(!defer)return;defer.prompt();defer=null;$("instNow").hidden=true;$("instDlg").close()});
+    $("instShare").addEventListener("click",share);$("instNo").addEventListener("click",function(){$("instDlg").close()});
+    $("setInstall").addEventListener("click",instOpen);$("setShare").addEventListener("click",share);$("scApp").hidden=false;
+    var seen=false;try{seen=localStorage.getItem("sf-inst-x")==="1"}catch(e){}
+    if((isIOS||isAnd)&&!standalone&&!seen){$("instBar").hidden=false;
+      $("instBarGo").addEventListener("click",instOpen);
+      $("instBarX").addEventListener("click",function(){$("instBar").hidden=true;try{localStorage.setItem("sf-inst-x","1")}catch(e){}})}
   }catch(e){}
 }
 
