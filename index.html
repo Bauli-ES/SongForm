@@ -64,6 +64,7 @@ button:disabled{opacity:.4;cursor:default}
     <label class="eyebrow" for="docName">파일 이름</label>
     <input class="field" id="docName" autocomplete="off">
     <button class="btn main" id="btnPdf" type="button">PDF 저장</button>
+    <button class="btn" id="btnAi" type="button" hidden><i class="aidot" aria-hidden="true"></i><span id="aiLabel">AI 연결</span></button>
     <button class="btn" id="btnInstall" type="button" hidden>앱 설치</button>
   </div>
   <div class="clock" aria-label="현재 시각"><b id="clk">00:00:00</b><span id="clkD"></span></div>
@@ -130,7 +131,7 @@ button:disabled{opacity:.4;cursor:default}
         <article class="hp" data-go="conti" tabindex="0" role="button" aria-label="콘티와 유튜브 링크 열기"><h3>콘티 · 유튜브 링크 <small id="hContiN"></small></h3><ul id="hConti"></ul></article>
       </div>
       <div class="hcenter" id="hCenter">
-        <div class="hstrip" id="hStrip"><div><b id="hsSongs">0</b>곡</div><div><b id="hsPages">0</b>A3 장</div><div><b id="hsLib">0</b>보관함</div></div>
+        <div class="hstrip" id="hStrip"><div><b id="hsSongs">0</b>곡</div><div><b id="hsPages">0</b><span id="hsPaper">A3 장</span></div><div><b id="hsLib">0</b>보관함</div></div>
         <div class="hbot" id="hBot">
           <div id="coreName"></div>
           <button id="motionMode" type="button" hidden style="pointer-events:auto;background:#071a32;color:white;border:1px solid #559bd0;padding:4px 12px">코어 움직임 켜기</button>
@@ -209,7 +210,9 @@ button:disabled{opacity:.4;cursor:default}
         <label for="wLeader">인도자</label><input class="field" id="wLeader" data-meta="leader" autocomplete="off" placeholder="이름" style="flex:1;min-width:100px">
       </div>
       <div class="bar">
-        <span class="eyebrow">A3 작업대</span>
+        <span class="eyebrow">작업대</span>
+        <label for="selPaper">종이</label><select class="field" id="selPaper"><option value="a3">A3</option><option value="b4">B4</option><option value="a4">A4</option></select>
+        <select class="field" id="selOrient" aria-label="종이 방향"><option value="l">가로</option><option value="p">세로</option></select>
         <button class="btn ghost" id="pgPrev" type="button" aria-label="이전 페이지">‹</button><span class="tag" id="pgLabel">PAGE 1 / 1</span><button class="btn ghost" id="pgNext" type="button" aria-label="다음 페이지">›</button>
         <span class="sp"></span>
         <label for="selPer">한 장에</label><select class="field" id="selPer"><option value="1">1곡</option><option value="2">2곡</option><option value="3">3곡</option><option value="4">4곡</option><option value="5">5곡</option><option value="6">6곡</option></select>
@@ -225,7 +228,7 @@ button:disabled{opacity:.4;cursor:default}
         <button class="btn main" id="btnFix" type="button">Fix</button><button class="btn" id="btnUnfix" type="button">Fix 풀기</button><button class="btn ghost" id="btnHelp" type="button" aria-expanded="false">도움말</button>
         <span class="hint" id="workHelp" hidden>표시를 악보 위로 끌어다 놓고(또는 누른 뒤 악보를 눌러요) Fix를 누르면 고른 곡의 악보에 새겨져 보관함에 저장돼요. 칸 사이 손잡이는 가로, 악보 아래 손잡이는 세로 크기예요.</span>
       </div>
-      <div class="stage"><canvas id="cv" aria-label="A3 미리보기"></canvas></div>
+      <div class="stage"><canvas id="cv" aria-label="종이 미리보기"></canvas></div>
     </div>
   </section>
 
@@ -325,7 +328,7 @@ button:disabled{opacity:.4;cursor:default}
         <label for="mDate">날짜<input class="field" id="mDate" data-meta="date" type="date"></label>
         <label for="mLeader">인도자<input class="field" id="mLeader" data-meta="leader" autocomplete="off" placeholder="이름"></label>
       </div>
-      <label class="chk" for="optHead"><input type="checkbox" id="optHead"> A3 시트 맨 위에도 제목 · 날짜 · 인도자를 인쇄하기</label>
+      <label class="chk" for="optHead"><input type="checkbox" id="optHead"> 시트 맨 위에도 제목 · 날짜 · 인도자를 인쇄하기</label>
       <label class="chk" for="optCHead"><input type="checkbox" id="optCHead"> 공지 글 맨 위에 [날짜 제목]과 인도자 넣기</label>
       <div id="contiList"></div>
     </div>
@@ -370,7 +373,7 @@ button:disabled{opacity:.4;cursor:default}
   <section class="view" id="v-set" aria-label="설정">
     <div class="setwrap">
       <div class="sc">
-        <h3>종이와 송폼 박스</h3><p class="sd">PDF로 나오는 A3 종이의 모양을 정해요.</p>
+        <h3>종이와 송폼 박스</h3><p class="sd">PDF로 나오는 종이의 모양을 정해요. 종이 크기와 방향은 작업대 위쪽에서 골라요.</p>
         <div class="sb">
         <div class="sr"><label class="lb" for="optMargin">종이 여백<small>종이 가장자리에 남기는 빈 공간</small></label><div class="ct"><input type="range" id="optMargin" min="4" max="15" step="1"><span id="marginV" class="val"></span></div></div>
         <div class="sr"><label class="lb" for="optStk">구간 스티커 크기<small>악보 위에 붙이는 A · B · C 네모</small></label><div class="ct"><input type="range" id="optStk" min="10" max="30" step="1"><span id="stkV" class="val"></span></div></div>
@@ -438,6 +441,10 @@ body[data-view=home] #quick{display:none}
 #quickBtn{display:flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border-radius:999px;border:1px solid var(--cy);background:rgba(5,17,58,.92);color:#eef8ff;box-shadow:0 0 18px rgba(56,150,255,.55);font-weight:700}
 #quickBtn svg{width:30px;height:30px;fill:none;stroke:var(--cy);stroke-width:1.5;stroke-linecap:round}
 #quickBtn svg circle.c{fill:#bfe0ff;stroke:none;animation:blink 2.2s ease-in-out infinite}
+#btnAi{display:inline-flex;align-items:center;gap:7px}#btnAi[hidden]{display:none}.aidot{width:8px;height:8px;border-radius:50%;background:#6b7fa8;flex:none}#btnAi.on .aidot{background:#5dffa0;box-shadow:0 0 8px #5dffa0}
+#aiDlg,#teamDlg{background:var(--panel);color:var(--ink);border:1px solid var(--cy2);border-radius:6px;padding:18px 20px;max-height:92vh;overflow:auto}#aiDlg::backdrop,#teamDlg::backdrop{background:rgba(1,4,14,.7)}#aiDlg h3,#teamDlg h3{margin:0 0 8px;font:700 18px/1.3 var(--f-b)}#aiDlg{width:min(520px,94vw)}#aiDlg .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}#aiDlg .field{flex:1;min-width:0}#aiDlg .eyebrow{display:block;margin-top:12px}
+.aiseg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:12px 0 4px}.aiseg button{flex:1;padding:9px 0;background:none;border:0;color:var(--dim);font-weight:700}.aiseg button+button{border-left:1px solid var(--line)}.aiseg button[aria-pressed=true]{background:rgba(60,150,255,.3);color:#fff}
+.aisteps{margin:8px 0 0;padding-left:20px;font-size:13.5px;line-height:1.6}#aiMsg{min-height:18px;margin:8px 0}#aiMsg.bad{color:#ffb3b3}#aiMsg.ok{color:#9dffc4}
 /* 설정: 구역마다 카드 하나, 줄마다 왼쪽은 이름 · 오른쪽은 조절 */
 #v-set.on{display:block;overflow:auto}
 .setwrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));grid-auto-rows:372px;gap:14px;align-items:stretch;padding-bottom:76px}
@@ -488,7 +495,7 @@ body[data-view=home] #quick{display:none}
 @media(prefers-reduced-motion:reduce){#quickMenu button{animation:none}}
 .view.pop{display:flex!important;flex-direction:column;position:absolute;inset:auto 16px 64px auto;width:min(470px,calc(100% - 32px));max-height:calc(100% - 78px);overflow:auto;z-index:6;padding:0;gap:8px;animation:drawerIn .2s ease-out;transform-origin:100% 100%;filter:drop-shadow(0 12px 30px rgba(0,0,0,.8))}
 .view.pop .panel{flex:none;width:auto;max-height:none;background:rgba(5,14,38,.98)}
-.view.pop .stage{flex:none;aspect-ratio:420/297}
+.view.pop .stage{flex:none;aspect-ratio:var(--par,420/297)}
 .view.pop #songs{overflow:visible}
 .view.pop #libGrid,.view.pop #contiList,.view.pop #shelfList,.view.pop #log{overflow:visible}
 .corebar{flex:none;display:flex;align-items:center;gap:12px;padding:8px 16px;border-top:1px solid var(--line);background:rgba(1,4,14,.94)}
@@ -501,7 +508,7 @@ body[data-view=home] #quick{display:none}
 #btnMic.live{background:var(--cy);color:#021018;border-color:var(--cy);animation:blink 1.4s ease-in-out infinite}
 #toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#081c4a;border:1px solid var(--cy);padding:9px 16px;border-radius:3px;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
 #toast.on{opacity:1}
-@media (max-width:900px){html,body{height:auto}body{display:block}#main{overflow:visible;min-height:60vh}.view{position:static}#v-home{position:relative}#v-work.on{display:flex;flex-direction:column}#songs{overflow:visible}.stage{flex:none;aspect-ratio:420/297}#libGrid{overflow:visible}.name{margin-left:0}.corebar{flex-wrap:wrap;position:sticky;bottom:0}.askRow{flex:1 1 100%}}
+@media (max-width:900px){html,body{height:auto}body{display:block}#main{overflow:visible;min-height:60vh}.view{position:static}#v-home{position:relative}#v-work.on{display:flex;flex-direction:column}#songs{overflow:visible}.stage{flex:none;aspect-ratio:var(--par,420/297);--x:420/297}#libGrid{overflow:visible}.name{margin-left:0}.corebar{flex-wrap:wrap;position:sticky;bottom:0}.askRow{flex:1 1 100%}}
 </style>
 <footer class="corebar">
   <canvas id="orb" width="52" height="52" aria-hidden="true"></canvas>
@@ -516,6 +523,20 @@ body[data-view=home] #quick{display:none}
     <button class="btn ghost" id="btnUndo" type="button" hidden>되돌리기</button>
   </form>
 </footer>
+<dialog id="aiDlg" aria-labelledby="aiTitle">
+  <h3 id="aiTitle">AI 연결</h3>
+  <p class="hint">쓰고 있는 AI의 키를 한 번 넣어 두면, 이 홈페이지에서도 비서가 말을 알아듣고 대답해요. 공지 글 다듬기와 코드 읽기 검토도 함께 켜져요. 연결하지 않아도 버튼과 정해진 말로는 지금처럼 쓸 수 있어요.</p>
+  <div class="aiseg" role="group" aria-label="AI 고르기"><button type="button" data-ai="gemini">Gemini</button><button type="button" data-ai="claude">Claude</button></div>
+  <ol class="aisteps" id="aiSteps"></ol>
+  <div class="row"><a class="btn" id="aiLink" target="_blank" rel="noopener noreferrer"></a></div>
+  <label class="eyebrow" for="aiKey">API 키</label>
+  <div class="row"><input class="field" id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="키를 여기에 붙여 넣어요"><button class="btn ghost" type="button" id="aiShow" aria-pressed="false">보기</button></div>
+  <label class="eyebrow" for="aiModel">모델</label>
+  <select class="field" id="aiModel"><option value="">키를 확인하면 고를 수 있어요</option></select>
+  <p class="hint" id="aiMsg" role="status"></p>
+  <p class="hint">키는 이 기기의 이 브라우저에만 저장되고, 고른 AI 회사로만 보내요. 비서에게 하는 말, 콘티 내용, 코드 읽기에 쓰는 악보 그림도 그 회사로 보내져요. 사용료가 생기면 키 주인의 계정으로 청구돼요. 여럿이 쓰는 컴퓨터에서는 다 쓴 뒤 “키 지우기”를 눌러 주세요.</p>
+  <div class="row"><button class="btn main" type="button" id="aiSave">확인하고 저장</button><button class="btn ghost" type="button" id="aiClear">키 지우기</button><button class="btn ghost" type="button" id="aiNo">닫기</button></div>
+</dialog>
 <dialog id="teamDlg" aria-labelledby="teamTitle">
   <h3 id="teamTitle">팀원</h3>
   <p class="hint" id="teamHelp"></p>
@@ -582,7 +603,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-32";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-33";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -598,6 +619,7 @@ function nextSunday(){var d=new Date();d.setDate(d.getDate()+((7-d.getDay())%7))
 function defaults(){return {v:2,name:nextSunday(),hl:false,showKey:false,stk:16,margin:7,per:3,cols:0,fit:"fill",pw:{},sermon:"",wake:"코어",voice:true,tr:{text:"G  D/F#  Em7  Cadd9",from:"G",to:"A"},songs:[{id:uid(),title:"",form:"",from:"",to:"",yt:"",ver:"",images:[]}]}}
 function keyLabel(s){return s.from&&s.to&&s.from!==s.to?s.from+" → "+s.to:(s.to||s.from||"")}
 function migrate(st){
+  if(!{a3:1,b4:1,a4:1}[st.paper])st.paper="a3";if(st.orient!=="p")st.orient="l";
   if(["grid","small","list"].indexOf(st.libView)<0)st.libView="grid";if(["detail","grid","rows"].indexOf(st.shelfView)<0)st.shelfView="detail";
   if(st.qHover==null)st.qHover=true;if(!st.dockSize)st.dockSize=14;if(!st.dockMag)st.dockMag=150;
   if(!st.tr)st.tr={text:"",from:"G",to:"A"};if(!st.stk)st.stk=16;if(st.sermon==null)st.sermon="";if(!st.wake)st.wake="코어";if(st.voice==null)st.voice=true;if(!st.hlName)st.hlName="#7dff6b";if(!st.hlLyric)st.hlLyric="#ffe84d";if(st.team==null)st.team="";if(!Array.isArray(st.notes))st.notes=[];
@@ -687,7 +709,7 @@ function autoChords(s){
   if(!L.length)return Promise.reject(new Error("악보 JPG를 먼저 올려 주세요."));
   if(caBusy)return Promise.reject(new Error("지금 읽는 중이에요. 잠시만 기다려 주세요."));
   caBusy=true;toast("코드를 읽을 준비를 하고 있어요… (처음 한 번은 조금 걸려요)");
-  var n=0, q=0, key="", i=0;
+  var n=0, q=0, key="", i=0, fixed=null;
   return chordEngine().then(function(ocr){
     function next(){
       var rec=L[i++];if(!rec)return;
@@ -699,17 +721,43 @@ function autoChords(s){
       });
     }
     return next();
-  }).then(function(){
+  }).then(function(){return aiVision&&n?aiReview(L).then(function(k){fixed=k},function(){fixed=-1}):null}).then(function(){
     caBusy=false;
     if(!n)throw new Error("이 악보에서는 코드를 찾지 못했어요. Claude 대화에 악보를 올려 읽은 뒤 ‘코드 붙여 넣기’로 넣어 주세요.");
     var set=!s.from&&key;if(set)s.from=key;
     touch();render();log("코드 자동 읽기 "+n+"개"+(s.title?" · "+s.title:""));
-    return "코드 "+n+"개를 읽었어요."+(q?" 주황색 "+q+"개는 자신이 없으니 확인해 주세요 (두 번 누르면 고쳐요).":"")+(set?" 원키는 "+key+"로 봤어요.":"");
+    q=chordAsk(s);
+    return "코드 "+n+"개를 읽었어요."+(fixed>0?" AI가 그림을 보고 "+fixed+"개를 고쳤어요.":fixed===0?" AI가 그림과 맞춰 봤어요.":fixed<0?" AI 검토는 하지 못했어요.":"")+(q?" 주황색 "+q+"개는 자신이 없으니 확인해 주세요 (두 번 누르면 고쳐요).":"")+(set?" 원키는 "+key+"로 봤어요.":"");
   },function(e){
     caBusy=false;
     if(e&&e.message==="load")throw new Error(SOLO?"코드 읽기 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.":"코드 자동 읽기는 홈페이지에서만 돼요. 홈페이지에서 열어 눌러 주세요.");
     throw (e instanceof Error&&/[가-힣]/.test(e.message))?e:new Error("코드를 읽지 못했어요. 다시 한 번 눌러 주세요.");
   });
+}
+/* AI 검토: 프로그램이 찾은 자리는 그대로 두고, 이름만 그림과 맞춰 고치게 한다. 줄 수와 개수가 같을 때만 받아들인다 */
+function aiReview(L){
+  var changed=0, applied=0;
+  return L.reduce(function(p,rec){return p.then(function(){
+    var ch=(rec.chords||[]).slice().sort(function(a,b){return a.y-b.y||a.x-b.x}), rows=[], cur=null;
+    if(!ch.length)return;
+    ch.forEach(function(c){if(cur&&Math.abs(c.y-cur.y)<.012)cur.c.push(c);else{cur={y:c.y,c:[c]};rows.push(cur)}});
+    rows.forEach(function(r){r.c.sort(function(a,b){return a.x-b.x})});
+    var el=imgs[rec.id], k=Math.min(1,1800/el.naturalWidth), cv=document.createElement("canvas");cv.width=Math.round(el.naturalWidth*k);cv.height=Math.round(el.naturalHeight*k);
+    var cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(el,0,0,cv.width,cv.height);
+    return new Promise(function(res){cv.toBlob(res,"image/jpeg",.9)}).then(function(blob){
+      var prompt="이 악보 그림에서 오선 위에 적힌 코드(화음 기호)를 프로그램이 읽은 결과가 아래에 있다. 한 줄이 악보의 한 단이고, 왼쪽부터 순서대로다.\n그림을 보고 틀리게 읽은 것만 고쳐라. 규칙:\n- 그림에 인쇄된 그대로 읽는다. 올림표는 #, 내림표는 b 로 적는다 (예: F#m7, Bb/D, Gsus4, Am7).\n- 줄 수와 줄마다의 개수를 바꾸지 않는다. 프로그램이 빠뜨린 코드가 있어도 끼워 넣지 않는다. 코드가 아닌 것을 읽은 칸은 빈 글자 \"\" 로 둔다.\n- 설명 없이 JSON 배열의 배열만 출력한다.\n\n"+JSON.stringify(rows.map(function(r){return r.c.map(function(c){return c.t})}));
+      return sample([{role:"user",content:prompt}],{images:[blob],cache:false});
+    }).then(function(r){
+      var m=/\[[\s\S]*\]/.exec(r.text||""), out=JSON.parse(m?m[0]:"null");
+      if(!Array.isArray(out)||out.length!==rows.length)return;
+      for(var i=0;i<rows.length;i++)if(!Array.isArray(out[i])||out[i].length!==rows[i].c.length)return;
+      applied++;
+      rows.forEach(function(r,i){r.c.forEach(function(c,j){var t=String(out[i][j]==null?"":out[i][j]).replace(/♯/g,"#").replace(/♭/g,"b").replace(/\s+/g,"");
+        if(!t){c.q=1;return}
+        if(!window.ChordAuto.valid(t.replace(/[()]/g,""))){return}
+        if(t!==c.t){c.t=t;changed++}delete c.q})});
+    });
+  })},Promise.resolve()).then(function(){return applied?changed:-1});
 }
 function parseChords(txt){
   var m=/\{[\s\S]*\}/.exec(String(txt||"").replace(/[\u201c\u201d]/g,'"')), d=null;
@@ -733,7 +781,16 @@ function applyChords(s,txt){
 }
 
 /* ---------- A3 배치: 한 장을 칸으로 빈틈없이 나눈다. 단의 가로 비율과 곡의 세로 몫은 경계선을 끌어 바꾼다. ---------- */
-var DPI=150, PX=DPI/25.4, W=Math.round(420*PX), H=Math.round(297*PX);
+var DPI=150, PX=DPI/25.4, PWmm=420, PHmm=297, W=Math.round(420*PX), H=Math.round(297*PX);
+var PAPERS={a3:[420,297,"A3"],b4:[364,257,"B4"],a4:[297,210,"A4"]};
+function setPaper(){   // 종이 크기와 방향에 맞춰 그리는 판의 크기를 바꾼다
+  var pp=PAPERS[state.paper]||PAPERS.a3, port=state.orient==="p";
+  PWmm=port?pp[1]:pp[0];PHmm=port?pp[0]:pp[1];W=Math.round(PWmm*PX);H=Math.round(PHmm*PX);
+  document.documentElement.style.setProperty("--par",PWmm+"/"+PHmm);
+  var hp=$("hPrev");if(hp){var hh=Math.round(420*PHmm/PWmm);if(hp.height!==hh)hp.height=hh}
+  $("hsPaper").textContent=pp[2]+" 장";
+}
+function paperName(){return (PAPERS[state.paper]||PAPERS.a3)[2]+(state.orient==="p"?" 세로":"")}
 var G=4*PX, GV=1.5*PX, PAD=3.2*PX, FPX=16/72*DPI, LH=9.4*PX, SFPX=10.5/72*DPI, MINC=40*PX;
 var mctx=document.createElement("canvas").getContext("2d"), HIT=3*PX;
 function font(px,o){return (o&&o.i?"italic ":"")+(o&&o.b?"700 ":"400 ")+px+'px "Noto Sans KR","Malgun Gothic",sans-serif'}
@@ -893,12 +950,12 @@ function drawPage(cv,page,forExport){
 var zoom=1, minZoom=1;
 function fitCanvas(){
   var st=cvMain.parentNode, w=st.clientWidth-2, h=st.clientHeight-2;if(w<=10)return 0;
-  minZoom=h>80?Math.min(1,(h*420/297)/w):1;if(zoom<minZoom)zoom=minZoom;   // 100% = 작업대 폭에 꽉 차게, 가장 작게는 한눈에 다 보이게
+  minZoom=h>80?Math.min(1,(h*PWmm/PHmm)/w):1;if(zoom<minZoom)zoom=minZoom;   // 100% = 작업대 폭에 꽉 차게, 가장 작게는 한눈에 다 보이게
   var fw=w, cw=Math.round(fw*zoom);cvMain.style.width=cw+"px";cvMain.style.height="auto";$("zLabel").textContent=Math.round(zoom*100)+"%";$("btnAll").textContent=zoom<=minZoom+.01&&minZoom<.99?"크게 보기":"한눈에 보기";return cw;
 }
 function setZoom(z,cell){
   var st=cvMain.parentNode, cx=(st.scrollLeft+st.clientWidth/2)/Math.max(1,cvMain.clientWidth), cy=(st.scrollTop+st.clientHeight/2)/Math.max(1,cvMain.clientHeight);
-  zoom=clamp(z,minZoom,5);var cw=fitCanvas(), ch=cw*297/420;render();
+  zoom=clamp(z,minZoom,5);var cw=fitCanvas(), ch=cw*PHmm/PWmm;render();
   if(cell){st.scrollLeft=cell.x/W*cw-8;st.scrollTop=cell.y/H*ch-8}else{st.scrollLeft=cx*cw-st.clientWidth/2;st.scrollTop=cy*ch-st.clientHeight/2}
 }
 $("zIn").addEventListener("click",function(){setZoom(Math.round(zoom*10+1+1e-6)/10)});   // 10%씩
@@ -919,7 +976,7 @@ function render(){
   var pages=layout();pi=clamp(pi,0,pages.length-1);fitCanvas();
   drawPage(cvMain,pages[pi],false);
   $("pgLabel").textContent="PAGE "+(pi+1)+" / "+pages.length;$("pgPrev").disabled=pi<=0;$("pgNext").disabled=pi>=pages.length-1;
-  hudPages=pages.length;syncHud();try{var pv=$("hPrev").getContext("2d");pv.drawImage(cvMain,0,0,420,297)}catch(e){}
+  hudPages=pages.length;syncHud();try{var pv=$("hPrev").getContext("2d");pv.clearRect(0,0,420,$("hPrev").height);pv.drawImage(cvMain,0,0,420,$("hPrev").height)}catch(e){}
 }
 function pageOf(id){var i=state.songs.map(function(s){return s.id}).indexOf(id);return i<0?pi:Math.floor(i/state.per)}
 function changed(){persist();clearTimeout(timer);timer=setTimeout(render,100);libSchedule();if(view==="conti"||pop==="conti")renderConti();if(pop==="work"||(view==="work"&&pop))buildSongsSoft()}
@@ -1315,7 +1372,7 @@ var polishing=false;
 $("btnPolish").addEventListener("click",function(){
   if(polishing)return;
   var conti=contiText(), draft=(state.draft||"").trim(), out=$("contiText"), plain=(draft?draft+"\n\n":"")+"🎵 이번 주 찬양 콘티\n\n"+conti;
-  if(!sample){state.notice=plain;state.noticeFor=conti;persist();renderConti(true);toast("문장 다듬기는 Claude 안에서 열었을 때만 돼요. 여기서는 쓴 글과 콘티를 그대로 이어 붙였어요.");return}
+  if(!sample){state.notice=plain;state.noticeFor=conti;persist();renderConti(true);toast(SOLO?"문장 다듬기는 오른쪽 위 ‘AI 연결’을 하면 쓸 수 있어요. 지금은 쓴 글과 콘티를 그대로 이어 붙였어요.":"문장 다듬기는 Claude 안에서 열었을 때만 돼요. 여기서는 쓴 글과 콘티를 그대로 이어 붙였어요.");return}
   if(!draft){toast("다듬을 글을 위 칸에 먼저 적어 주세요.");return}
   polishing=true;$("btnPolish").disabled=true;setMode("생각 중");out.value="다듬고 있어요…";
   var prompt="아래는 찬양팀 리더가 팀 단톡방에 올릴 공지의 [초안]과 이번 주 [콘티]다. 초안을 읽기 좋게 다듬어 공지 글 하나로 완성해라.\n\n규칙:\n"+
@@ -1484,6 +1541,7 @@ $("shelfList").addEventListener("click",function(ev){
 /* ---------- 설정 · 키 변환기 ---------- */
 function runTr(){$("trOut").textContent=transpose(state.tr.text,state.tr.from,state.tr.to);syncHud()}
 function syncInputs(){
+  setPaper();$("selPaper").value=state.paper;$("selOrient").value=state.orient;
   applyViews();$("optQHover").checked=!!state.qHover;$("dockSize").value=state.dockSize;$("dockMag").value=state.dockMag;$("dockSizeV").textContent=state.dockSize*3+"px";$("dockMagV").textContent=state.dockMag+"%";$("quickMenu").style.setProperty("--dk",state.dockSize);$("quick").style.gap=Math.round(8+state.dockSize*3*Math.max(0,state.dockMag/100-1)*.8)+"px";   // 커진 버블이 아래로 밀려날 자리
   $("docName").value=state.name||"";$("optHl").checked=!!state.hl;$("hlName").value=state.hlName;$("hlLyric").value=state.hlLyric;$("teamCnt").textContent=teamList().length?teamList().length+"명 저장됨":"아직 없음";$("optKey").checked=!!state.showKey;$("sermon").value=state.sermon;
   $("optStk").value=state.stk;$("stkV").textContent=state.stk+"PT";$("optMargin").value=state.margin;$("marginV").textContent=state.margin+"MM";
@@ -1497,6 +1555,8 @@ $("hlName").addEventListener("input",function(e){state.hlName=e.target.value;cha
 $("hlLyric").addEventListener("input",function(e){state.hlLyric=e.target.value;changed()});
 $("hlReset").addEventListener("click",function(){state.hlName="#7dff6b";state.hlLyric="#ffe84d";syncInputs();changed()});
 $("teamOpen").addEventListener("click",function(){openTeam(null)});
+function paperChange(){state.paper=$("selPaper").value;state.orient=$("selOrient").value;state.pw={};setPaper();zoom=1;changed();fitCanvas();render();log("종이 "+paperName());toast("종이를 "+paperName()+(state.orient==="p"?"":" 가로")+"로 바꿨어요.")}
+$("selPaper").addEventListener("change",paperChange);$("selOrient").addEventListener("change",paperChange);
 $("optQHover").addEventListener("change",function(e){state.qHover=e.target.checked;persist()});
 $("dockSize").addEventListener("input",function(e){state.dockSize=+e.target.value;syncInputs();persist()});
 $("dockMag").addEventListener("input",function(e){state.dockMag=+e.target.value;syncInputs();persist()});
@@ -1555,8 +1615,9 @@ use("downloads").then(function(v){dl=v});
 function exportPdf(){
   if(!dl&&!SOLO)return Promise.reject(new Error("이 화면에서는 아직 저장을 쓸 수 없어요. 잠시 뒤 다시 눌러 주세요."));
   if(!window.jspdf)return Promise.reject(new Error("PDF 도구를 불러오지 못했어요. 새로고침 후 다시 해 주세요."));
-  var doc=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a3",compress:true}), cv=document.createElement("canvas");
-  layout().forEach(function(p,i){if(i)doc.addPage("a3","landscape");drawPage(cv,p,true);doc.addImage(cv.toDataURL("image/jpeg",.93),"JPEG",0,0,420,297)});
+  var ori=PWmm>=PHmm?"landscape":"portrait", fmt=[Math.min(PWmm,PHmm),Math.max(PWmm,PHmm)];
+  var doc=new window.jspdf.jsPDF({orientation:ori,unit:"mm",format:fmt,compress:true}), cv=document.createElement("canvas");
+  layout().forEach(function(p,i){if(i)doc.addPage(fmt,ori);drawPage(cv,p,true);doc.addImage(cv.toDataURL("image/jpeg",.93),"JPEG",0,0,PWmm,PHmm)});
   var name=(state.name||"SF").replace(/[\\/:*?"<>|]/g,"_").trim()||"SF";
   if(SOLO){doc.save(name+".pdf");log("PDF 저장 · "+name);return Promise.resolve(name+".pdf 로 저장했어요")}
   return dl.save({filename:name+".pdf",data:doc.output("blob")}).then(function(){log("PDF 저장 · "+name);return name+".pdf 로 저장했어요"},function(err){
@@ -1704,7 +1765,7 @@ function localBrain(t){
   if(n&&km){var ks=byNum(n), k=normKey(km[1].toUpperCase()+(km[2]?(/#|샵/.test(km[2])?"#":"b"):""));ks.to=k;state.sel=ks.id;pi=pageOf(ks.id);touch();log(n+"번 곡 연주키 "+k);return n+"번 곡 연주키를 "+k+"로 바꿨어요."}
   return "그 말은 아직 못 알아들어요. "+HELP;
 }
-var ERR={not_granted:"Claude 사용을 허용하지 않아서 대화는 쉬고 있어요. 버튼으로는 그대로 쓸 수 있어요.",rate_limited:"요청이 잠깐 몰렸어요. 조금 뒤에 다시 말해 주세요.",session_expired:"로그인이 풀렸어요. 다시 로그인한 뒤 말해 주세요.",refused:"그 부탁은 도와드리기 어려워요. 다르게 말해 주세요.",cancelled:""};
+var ERR={ai_key:"AI 키가 맞지 않거나 쓸 수 없는 키예요. 오른쪽 위 ‘AI 연결’에서 다시 확인해 주세요.",ai_limit:"AI 사용 한도에 걸렸어요. 조금 뒤에 다시 해 주세요.",ai_net:"AI 회사에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요.",ai_model:"고른 모델을 쓸 수 없어요. ‘AI 연결’에서 다른 모델을 골라 주세요.",ai_fail:"AI가 대답하지 못했어요. 다시 한 번 말해 주세요.",not_granted:"Claude 사용을 허용하지 않아서 대화는 쉬고 있어요. 버튼으로는 그대로 쓸 수 있어요.",rate_limited:"요청이 잠깐 몰렸어요. 조금 뒤에 다시 말해 주세요.",session_expired:"로그인이 풀렸어요. 다시 로그인한 뒤 말해 주세요.",refused:"그 부탁은 도와드리기 어려워요. 다르게 말해 주세요.",cancelled:""};
 function answer(a,before){
   say(a);pulse=1;if(JSON.stringify(state)!==before){undo=before;$("btnUndo").hidden=false}
   speakOut(a);
@@ -1754,7 +1815,110 @@ function heardPhrase(text){
   if(state.needWake&&!m&&!called){$("heard").textContent="들은 말: “"+text+"” (“헤이 "+NAME()+"”로 불러 주세요)";return}
   called=false;ask(cmd);
 }
-use("sample").then(function(v){sample=v;if(v){try{v.limits().then(function(l){toolsOk=!!(l&&l.tools)},function(){})}catch(e){}}});
+/* ---------- AI 연결: 사용자가 넣은 자기 키로 AI 회사에 직접 묻는다 (홈페이지에서만) ---------- */
+var AIK="sf-ai-v1", ai={p:"gemini",key:"",model:""}, aiPick="gemini";
+try{var aj=JSON.parse(localStorage.getItem(AIK)||"null");if(aj&&aj.key)ai=aj}catch(e){}
+var AIP={
+  gemini:{name:"Gemini",link:"https://aistudio.google.com/apikey",linkText:"Google AI Studio에서 키 받기",steps:["아래 버튼으로 Google AI Studio를 열고 Google 계정으로 로그인해요.","API 키 만들기를 누르고, 만들어진 키를 복사해요.","이 창으로 돌아와 키를 붙여 넣고 “확인하고 저장”을 눌러요."],note:"무료로 쓸 수 있는 한도가 있을 수 있어요. 한도와 조건은 Google AI Studio에서 확인해 주세요."},
+  claude:{name:"Claude",link:"https://platform.claude.com/",linkText:"Claude 개발자 화면 열기",steps:["아래 버튼으로 Claude 개발자 화면을 열고 로그인해요.","API 키 메뉴에서 새 키를 만들고 복사해요.","이 창으로 돌아와 키를 붙여 넣고 “확인하고 저장”을 눌러요."],note:"Claude 앱 요금제와는 따로, 쓴 만큼 요금이 나와요. 요금은 개발자 화면에서 확인해 주세요."}
+};
+function aiErr(code,msg){var e=new Error(msg||code);e.code=code;return e}
+function aiFetch(url,opt){
+  return fetch(url,opt).then(function(r){
+    return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}
+      if(r.ok)return j||{};
+      var m=(j&&j.error&&(j.error.message||j.error.type))||"";
+      if(r.status===401||r.status===403||(r.status===400&&/api.?key/i.test(m)))throw aiErr("ai_key",m);
+      if(r.status===429||r.status===529)throw aiErr("ai_limit",m);
+      if(r.status===404)throw aiErr("ai_model",m);
+      throw aiErr("ai_fail",m);
+    });
+  },function(){throw aiErr("ai_net")});
+}
+function aiHead(c){return c.p==="claude"?{"x-api-key":c.key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true","content-type":"application/json"}:{"x-goog-api-key":c.key,"content-type":"application/json"}}
+function aiModels(c){   // 키가 맞는지 확인하면서, 고를 수 있는 모델 목록을 받아 온다
+  if(c.p==="claude")return aiFetch("https://api.anthropic.com/v1/models?limit=100",{headers:aiHead(c)}).then(function(j){
+    var L=(j.data||[]).map(function(m){return {id:m.id,name:m.display_name||m.id}});var d=L.filter(function(m){return /sonnet/i.test(m.id)})[0]||L[0];return {list:L,def:d?d.id:""}});
+  return aiFetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",{headers:aiHead(c)}).then(function(j){
+    var L=(j.models||[]).filter(function(m){return (m.supportedGenerationMethods||[]).indexOf("generateContent")>=0&&/gemini/i.test(m.name)&&!/embed|tts|image|audio|live|robot|computer/i.test(m.name)}).map(function(m){return {id:m.name.replace(/^models\//,""),name:m.displayName||m.name}});
+    L.sort(function(a,b){return a.id<b.id?1:-1});
+    var d=L.filter(function(m){return /flash/i.test(m.id)&&!/lite|preview|exp|latest/i.test(m.id)})[0]||L.filter(function(m){return /flash/i.test(m.id)})[0]||L[0];return {list:L,def:d?d.id:""}});
+}
+function blobB64(b){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(",")[1])};r.onerror=rej;r.readAsDataURL(b)})}
+/* Claude 안의 sample 과 같은 모양으로 쓸 수 있게 만든 함수: (대화, {tools, images}) -> {text} */
+function aiSample(turns,o){
+  o=o||{};var c=ai, sys="", msgs=[], tools=o.tools||null, byName={}, hops=0;
+  if(typeof turns==="string")turns=[{role:"user",content:turns}];
+  turns=turns.slice();if(turns.length>1&&turns[0].role==="user"){sys=turns.shift().content}
+  if(tools)tools.forEach(function(t){byName[t.name]=t});
+  function runTool(name,input){var t=byName[name];if(!t)return Promise.resolve("그런 도구는 없다");return Promise.resolve().then(function(){return t.execute(input||{})}).then(function(r){return String(r==null?"완료":r)},function(e){return "실패: "+(e&&e.message||"알 수 없음")})}
+  return Promise.all((o.images||[]).map(function(b){return blobB64(b).then(function(d){return {type:b.type||"image/jpeg",data:d}})})).then(function(imgs){
+    if(c.p==="claude"){
+      msgs=turns.map(function(t){return {role:t.role==="assistant"?"assistant":"user",content:t.content}});
+      if(imgs.length){var last=msgs[msgs.length-1];last.content=imgs.map(function(i){return {type:"image",source:{type:"base64",media_type:i.type,data:i.data}}}).concat([{type:"text",text:last.content}])}
+      var body={model:c.model,max_tokens:2000,messages:msgs};if(sys)body.system=sys;
+      if(tools)body.tools=tools.map(function(t){return {name:t.name,description:t.description,input_schema:t.inputSchema||{type:"object",properties:{}}}});
+      var step=function(){
+        return aiFetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:aiHead(c),body:JSON.stringify(body)}).then(function(j){
+          var blocks=j.content||[], text=blocks.filter(function(b){return b.type==="text"}).map(function(b){return b.text}).join("\n").trim(), calls=blocks.filter(function(b){return b.type==="tool_use"});
+          if(!calls.length||++hops>8)return {text:text};
+          msgs.push({role:"assistant",content:blocks});
+          return calls.reduce(function(p,cl){return p.then(function(acc){return runTool(cl.name,cl.input).then(function(r){acc.push({type:"tool_result",tool_use_id:cl.id,content:r});return acc})})},Promise.resolve([])).then(function(res){msgs.push({role:"user",content:res});return step()});
+        });
+      };
+      return step();
+    }
+    msgs=turns.map(function(t){return {role:t.role==="assistant"?"model":"user",parts:[{text:t.content}]}});
+    if(imgs.length){var lp=msgs[msgs.length-1].parts;imgs.forEach(function(i){lp.unshift({inlineData:{mimeType:i.type,data:i.data}})})}
+    var gb={contents:msgs};if(sys)gb.systemInstruction={parts:[{text:sys}]};
+    if(tools)gb.tools=[{functionDeclarations:tools.map(function(t){var d={name:t.name,description:t.description};if(t.inputSchema&&t.inputSchema.properties&&Object.keys(t.inputSchema.properties).length)d.parameters=t.inputSchema;return d})}];
+    var gstep=function(){
+      return aiFetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(c.model)+":generateContent",{method:"POST",headers:aiHead(c),body:JSON.stringify(gb)}).then(function(j){
+        var cand=(j.candidates||[])[0], parts=(cand&&cand.content&&cand.content.parts)||[], text=parts.filter(function(p){return p.text&&!p.thought}).map(function(p){return p.text}).join("\n").trim(), calls=parts.filter(function(p){return p.functionCall});
+        if(!cand)throw aiErr("ai_fail");
+        if(!calls.length||++hops>8)return {text:text};
+        msgs.push({role:"model",parts:parts});
+        return calls.reduce(function(p,cl){return p.then(function(acc){return runTool(cl.functionCall.name,cl.functionCall.args).then(function(r){var fr={name:cl.functionCall.name,response:{result:r}};if(cl.functionCall.id)fr.id=cl.functionCall.id;acc.push({functionResponse:fr});return acc})})},Promise.resolve([])).then(function(res){msgs.push({role:"user",parts:res});return gstep()});
+      });
+    };
+    return gstep();
+  });
+}
+function aiApply(){
+  if(!SOLO)return;
+  var on=!!(ai.key&&ai.model);$("btnAi").hidden=false;$("btnAi").classList.toggle("on",on);$("aiLabel").textContent=on?AIP[ai.p].name+" 연결됨":"AI 연결";
+  sample=on?aiSample:null;toolsOk=on;aiVision=on;try{coreInfo()}catch(e){}
+}
+var aiVision=false;
+function aiDraw(){
+  var P=AIP[aiPick];[].forEach.call(document.querySelectorAll(".aiseg [data-ai]"),function(b){b.setAttribute("aria-pressed",b.dataset.ai===aiPick)});
+  $("aiSteps").textContent="";P.steps.concat([P.note]).forEach(function(t,i){var li=document.createElement(i<3?"li":"p");li.textContent=t;if(i>=3){li.className="hint";li.style.margin="6px 0 0 -20px"}$("aiSteps").appendChild(li)});
+  $("aiLink").href=P.link;$("aiLink").textContent=P.linkText+" ↗";
+}
+function aiFill(list,cur){var sel=$("aiModel");sel.textContent="";list.forEach(function(m){var o=document.createElement("option");o.value=m.id;o.textContent=m.name===m.id?m.id:m.name+" ("+m.id+")";sel.appendChild(o)});if(cur)sel.value=cur}
+function aiMsg(t,c){$("aiMsg").textContent=t;$("aiMsg").className="hint "+(c||"")}
+$("btnAi").addEventListener("click",function(){
+  aiPick=ai.key?ai.p:"gemini";aiDraw();$("aiKey").value=ai.key||"";$("aiKey").type="password";$("aiShow").setAttribute("aria-pressed","false");
+  if(ai.key&&ai.model){aiFill([{id:ai.model,name:ai.model}],ai.model);aiMsg(AIP[ai.p].name+"에 연결되어 있어요.","ok")}else{$("aiModel").innerHTML='<option value="">키를 확인하면 고를 수 있어요</option>';aiMsg("")}
+  $("aiDlg").showModal();
+});
+document.querySelector(".aiseg").addEventListener("click",function(e){var b=e.target.closest("[data-ai]");if(!b)return;aiPick=b.dataset.ai;aiDraw();if(aiPick!==ai.p){$("aiKey").value="";$("aiModel").innerHTML='<option value="">키를 확인하면 고를 수 있어요</option>';aiMsg("")}});
+$("aiShow").addEventListener("click",function(){var k=$("aiKey"),on=k.type==="password";k.type=on?"text":"password";$("aiShow").setAttribute("aria-pressed",String(on));$("aiShow").textContent=on?"가리기":"보기"});
+$("aiNo").addEventListener("click",function(){$("aiDlg").close()});
+$("aiClear").addEventListener("click",function(){ai={p:aiPick,key:"",model:""};try{localStorage.removeItem(AIK)}catch(e){}$("aiKey").value="";$("aiModel").innerHTML='<option value="">키를 확인하면 고를 수 있어요</option>';aiApply();aiMsg("키를 지웠어요. 이 브라우저에 남아 있지 않아요.","ok");log("AI 연결 끊음")});
+$("aiSave").addEventListener("click",function(){
+  var key=$("aiKey").value.trim(), c={p:aiPick,key:key,model:""}, chosen=$("aiModel").value;
+  if(!key){aiMsg("키를 먼저 붙여 넣어 주세요.","bad");return}
+  $("aiSave").disabled=true;aiMsg("키를 확인하고 있어요…");
+  aiModels(c).then(function(r){
+    if(!r.list.length)throw aiErr("ai_model");
+    c.model=(chosen&&r.list.some(function(m){return m.id===chosen}))?chosen:r.def;aiFill(r.list,c.model);
+    ai=c;try{localStorage.setItem(AIK,JSON.stringify(ai))}catch(e){}
+    aiApply();aiMsg(AIP[c.p].name+"에 연결했어요. 모델은 아래에서 바꿀 수 있어요.","ok");log("AI 연결 · "+AIP[c.p].name);
+  },function(e){aiMsg(ERR[e&&e.code]||ERR.ai_fail,"bad")}).then(function(){$("aiSave").disabled=false});
+});
+$("aiModel").addEventListener("change",function(e){if(ai.key&&e.target.value&&aiPick===ai.p){ai.model=e.target.value;try{localStorage.setItem(AIK,JSON.stringify(ai))}catch(x){}aiMsg("모델을 "+ai.model+"(으)로 바꿨어요.","ok")}});
+use("sample").then(function(v){if(SOLO){aiApply();return}sample=v;if(v){try{v.limits().then(function(l){toolsOk=!!(l&&l.tools)},function(){})}catch(e){}}});
 use("tts").then(function(v){tts=v;coreInfo();
   if(v&&!SOLO){try{v.onState(function(s){if(s&&s.state==="speaking"&&vox.on&&!vox.live)voxLive(0)});v.onPosition(function(p){if(vox.on&&p&&p.ms!=null){var i=vox.i;voxLive(p.ms);vox.i=0}})}catch(e){}}
 });
@@ -1849,7 +2013,7 @@ function syncHud(){
   if(!state)return;
   var sig=JSON.stringify([state.date,state.svc,state.leader,shelf.length,shelf.map(function(e){return e.saved}).join(),state.songs.map(function(s){return [s.id,s.title,s.from,s.to,s.images.length,!!s.yt]}),lib.length,lib.slice(0,7).map(function(r){return r.title}),state.tr,logs.length,logs[0],state.name,state.per,state.cols,state.margin,state.wake,state.fit,hudPages]);
   if(sig===hudSig)return;hudSig=sig;
-  $("hWorkN").textContent=state.songs.length+"곡 · A3 "+hudPages+"장";
+  $("hWorkN").textContent=state.songs.length+"곡 · "+paperName()+" "+hudPages+"장";
   $("hsSongs").textContent=state.songs.length;$("hsPages").textContent=hudPages;$("hsLib").textContent=lib.length;
   var withImg=state.songs.filter(function(x){return x.images.length}).length, bar=function(label,v,txt){var l=hrow(label,txt),b=document.createElement("span"),f=document.createElement("i");b.className="hbar";f.style.width=Math.round(clamp(v,0,1)*100)+"%";b.appendChild(f);l.insertBefore(b,l.lastChild);return l};
   hfill("hWorkB",[bar("악보",state.songs.length?withImg/state.songs.length:0,withImg+"/"+state.songs.length),bar("칸",state.songs.length/(hudPages*state.per),state.songs.length+"/"+hudPages*state.per)]);
