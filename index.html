@@ -488,7 +488,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-17";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-18";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1664,7 +1664,7 @@ use("dictation").then(function(d){
 });
 
 /* ---------- 서랍 열고 닫기 ---------- */
-var mainEl=$("main"), nodePos={}, fire=null;
+var mainEl=$("main"), nodePos={}, fire=null, ARCS=[];
 var pop=null;
 function refreshView(v){if(v==="work"){buildSongs();render()}if(v==="lib")renderLib();if(v==="conti")renderConti(true);if(v==="shelf")renderShelf();if(v==="hist")renderHist()}
 function closePop(){if(pop){$("v-"+pop).classList.remove("pop");pop=null}$("quickLabel").textContent="바로 열기";$("quickMenu").hidden=true;$("quickBtn").setAttribute("aria-expanded","false")}
@@ -1684,7 +1684,7 @@ function setView(v){
 function openView(v){
   if(!SECT[v]||v===view)return;
   var o=nodePos[v];mainEl.style.setProperty("--ox",o?o.x+"px":"50%");mainEl.style.setProperty("--oy",o?o.y+"px":"50%");
-  if(view==="home"&&v!=="home"&&!still&&o){fire={id:v,t:performance.now()};pulse=1;setTimeout(function(){if(fire&&fire.id===v){fire=null;setView(v)}},380)}
+  if(view==="home"&&v!=="home"&&!still&&o){fire={id:v,t:performance.now()};pulse=1;setTimeout(function(){if(fire&&fire.id===v){fire=null;setView(v)}},520)}
   else{fire=null;setView(v)}
   if(v!=="home")log(SECT[v]+" 열림");
 }
@@ -1769,6 +1769,18 @@ function sizeBrain(){
 window.addEventListener("resize",function(){if(view==="home"){sizeBrain();if(still)drawBrain(0)}});
 var tiltX=0,tiltY=0,tx=0,ty=0,RAIN=[];(function(){for(var i=0;i<110;i++)RAIN.push({x:Math.random(),y:Math.random(),v:.012+Math.random()*.016,l:10+Math.random()*22})})();
 mainEl.addEventListener("pointermove",function(e){if(view!=="home")return;var r=mainEl.getBoundingClientRect();tx=((e.clientX-r.left)/r.width-.5)*.5;ty=((e.clientY-r.top)/r.height-.5)*.3});
+/* 번개: 점들을 잇되 길에서 좌우로 튀게 한다. seed 가 같으면 모양이 같아서, 0.05초쯤마다 seed 를 바꿔 깜빡이게 쓴다 */
+function zrand(seed){var x=(seed|0)||1;return function(){x^=x<<13;x^=x>>>17;x^=x<<5;return ((x>>>0)%10000)/10000}}
+function zap(c,pts,amp,seed,w,al){
+  var R=zrand(seed), n=pts.length, out=[], i, p, q, dx, dy, l, o;
+  if(n<2)return out;
+  for(i=0;i<n;i++){p=pts[i];q=pts[Math.min(n-1,i+1)];var p0=pts[Math.max(0,i-1)];dx=q.x-p0.x;dy=q.y-p0.y;l=Math.sqrt(dx*dx+dy*dy)||1;
+    o=(i===0||i===n-1)?0:(R()-.5)*2*amp*(.45+.55*Math.sin(Math.PI*i/(n-1)));out.push({x:p.x-dy/l*o,y:p.y+dx/l*o})}
+  c.lineJoin="miter";
+  c.strokeStyle="rgba(70,160,255,"+(al*.35).toFixed(3)+")";c.lineWidth=w*3.4;c.beginPath();c.moveTo(out[0].x,out[0].y);for(i=1;i<n;i++)c.lineTo(out[i].x,out[i].y);c.stroke();
+  c.strokeStyle="rgba(235,247,255,"+al.toFixed(3)+")";c.lineWidth=w;c.beginPath();c.moveTo(out[0].x,out[0].y);for(i=1;i<n;i++)c.lineTo(out[i].x,out[i].y);c.stroke();
+  return out;
+}
 function bez(a,b,t){var mx=(a.x+b.x)/2,u=1-t;return {x:u*u*u*a.x+3*u*u*t*mx+3*u*t*t*mx+t*t*t*b.x,y:u*u*u*a.y+3*u*u*t*a.y+3*u*t*t*b.y+t*t*t*b.y}}
 function drawBrain(t){
   var br=brain.getBoundingClientRect();if(br.width!==BW||br.height!==BH)sizeBrain();if(!BW)return;
@@ -1799,10 +1811,22 @@ function drawBrain(t){
     c.fillStyle="#3d9dff";c.beginPath();c.arc(b.x,b.y,3.2,0,6.2832);c.fill();
     if(!still){L.t+=L.v*.012*(1+energy*2);if(L.t>1)L.t=0}
     q=bez(a,b,L.t);c.fillStyle="rgba(215,240,255,.95)";c.beginPath();c.arc(q.x,q.y,2.4,0,6.2832);c.fill();
+    var now=performance.now(), fl=Math.floor(now/55), zp=[], zi;
+    if(!still){   // 흐르는 점 뒤로 짧은 잔전류가 따라간다
+      for(zi=0;zi<=6;zi++)zp.push(bez(a,b,clamp(L.t-.1+zi*.1/6,0,1)));
+      zap(c,zp,4.5,fl*31+id.charCodeAt(0)*7,1,.55);
+    }
     if(fire&&fire.id===id){
-      var f=clamp((performance.now()-fire.t)/360,0,1);
-      c.strokeStyle="rgba(215,240,255,.95)";c.lineWidth=3.5;c.beginPath();c.moveTo(a.x,a.y);for(i=1;i<=24;i++){if(i/24>f)break;q=bez(a,b,i/24);c.lineTo(q.x,q.y)}c.stroke();
-      q=bez(a,b,f);c.fillStyle="#eaf6ff";c.beginPath();c.arc(q.x,q.y,6,0,6.2832);c.fill();
+      var f=clamp((now-fire.t)/470,0,1), nseg=Math.max(2,Math.round(26*f)), z2;
+      // 굵은 전류가 선을 타고 패널까지 달려간다. 매번 모양이 바뀌어 번쩍인다
+      zp=[];for(zi=0;zi<=nseg;zi++)zp.push(bez(a,b,f*zi/nseg));
+      zap(c,zp,11,fl*17+3,2.6,.98);
+      z2=zap(c,zp,18,fl*29+11,1.1,.6);
+      // 곁가지
+      for(zi=0;zi<3;zi++){var bi=Math.floor((.25+.22*zi)*nseg), bp=z2[bi];if(!bp||bi<1)continue;var br2=zrand(fl*13+zi*97+5), ang=Math.atan2(b.y-a.y,b.x-a.x)+(br2()-.5)*2.2, bl=18+br2()*34;
+        zap(c,[bp,{x:bp.x+Math.cos(ang)*bl*.5,y:bp.y+Math.sin(ang)*bl*.5},{x:bp.x+Math.cos(ang+.3)*bl,y:bp.y+Math.sin(ang+.3)*bl}],5,fl*7+zi,.9,.5)}
+      q=bez(a,b,f);var hg=c.createRadialGradient(q.x,q.y,0,q.x,q.y,22);hg.addColorStop(0,"rgba(235,247,255,.95)");hg.addColorStop(.3,"rgba(110,190,255,.55)");hg.addColorStop(1,"rgba(60,150,255,0)");c.fillStyle=hg;c.beginPath();c.arc(q.x,q.y,22,0,6.2832);c.fill();
+      if(f>.9){var pr2=el.getBoundingClientRect();c.strokeStyle="rgba(200,235,255,"+((f-.9)*8).toFixed(3)+")";c.lineWidth=2;c.strokeRect(pr2.left-br.left-2,pr2.top-br.top-2,pr2.width+4,pr2.height+4)}
     }
   });
   drawOrb(c,cx,cy,size);
@@ -1881,6 +1905,28 @@ function drawOrb(c,x,y,size){
   // 앞쪽 면: 빛을 받는 쪽은 밝게
   faces.forEach(function(f){if(f.nz<0)return;tri(f);c.fillStyle="rgba("+Math.round(26+120*f.sh)+","+Math.round(96+110*f.sh)+",255,"+(.12+.4*f.sh).toFixed(3)+")";c.fill();c.strokeStyle="rgba(170,212,255,"+(.45+.5*f.sh).toFixed(3)+")";c.lineWidth=Math.max(.6,1.3*k);c.stroke()});
   pass(true);
+  if(big&&!still){
+    var now=performance.now(), fl=Math.floor(now/50), ai;
+    // 잔전류: 코어 겉에서 바깥으로 튀는 짧은 번개. 말할 때와 바쁠 때 더 자주 튄다
+    if(ARCS.length<8&&Math.random()<.13+en*.1+v*.3+pulse*.4){
+      var flare=Math.random()<.3, a0=Math.random()*6.2832;
+      ARCS.push({f:flare,a:a0,d:(flare?.35+Math.random()*.6:(Math.random()-.5)*.5),r:flare?1.28+Math.random()*.3:1.3+Math.random()*.55,t:now,life:flare?700+Math.random()*700:140+Math.random()*220,s:Math.floor(Math.random()*9999)});
+    }
+    for(ai=ARCS.length-1;ai>=0;ai--){
+      var A=ARCS[ai], u=(now-A.t)/A.life, pts=[], n, m;
+      if(u>=1){ARCS.splice(ai,1);continue}
+      var al=A.f?Math.sin(Math.PI*u)*.85:(1-u)*(.6+.4*Math.sin(now*.09+A.s));
+      if(A.f){   // 플레어: 겉에서 솟았다가 휘어 다시 겉으로 떨어지는 고리
+        n=14;var rise=Math.min(1,u*2.2);
+        for(m=0;m<=n;m++){var w=m/n, ang=A.a+A.d*w, rr=R*(1.0+(A.r-1)*rise*Math.sin(Math.PI*w));pts.push({x:Math.cos(ang)*rr,y:Math.sin(ang)*rr})}
+        zap(c,pts,R*.035,fl*3+A.s,Math.max(1.2,1.8*k),al);
+      }else{     // 번개: 겉에서 바깥으로, 곁가지 하나
+        n=7;for(m=0;m<=n;m++){var w2=m/n, ang2=A.a+A.d*w2, rr2=R*(.96+(A.r-.96)*w2);pts.push({x:Math.cos(ang2)*rr2,y:Math.sin(ang2)*rr2})}
+        var zo=zap(c,pts,R*.09,fl*5+A.s,Math.max(1.1,1.6*k),al), bp=zo[3], ba=A.a+A.d*.5+(A.s%2?.7:-.7);
+        if(bp)zap(c,[bp,{x:bp.x+Math.cos(ba)*R*.16,y:bp.y+Math.sin(ba)*R*.16},{x:bp.x+Math.cos(ba+.25)*R*.3,y:bp.y+Math.sin(ba+.25)*R*.3}],R*.04,fl*7+A.s,Math.max(.7,.9*k),al*.7);
+      }
+    }
+  }
   c.restore();
 }
 function frame(){octx.clearRect(0,0,52,52);drawOrb(octx,26,26,52);if(view==="home")drawBrain(ph);pulse*=.94;if(pulse<.01)pulse=0}
