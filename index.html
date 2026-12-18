@@ -361,9 +361,9 @@ button:disabled{opacity:.4;cursor:default}
       <p class="hint">여기 저장한 이름은 이 기기의 이 브라우저에만 남아요. 다른 사람이 자기 기기에서 열면 자기 팀원을 따로 저장해요.</p>
       <label class="eyebrow" style="margin-top:4px">바로 열기 버튼</label>
       <label class="chk" for="optQHover"><input type="checkbox" id="optQHover"> 마우스를 올리기만 해도 펼치기</label>
-      <div class="row dkrow"><label for="dockSize">버튼 크기</label><input type="range" id="dockSize" min="11" max="22" step="1"><span class="tag" id="dockSizeV"></span></div>
+      <div class="row dkrow"><label for="dockSize">아이콘 크기</label><input type="range" id="dockSize" min="10" max="22" step="1"><span class="tag" id="dockSizeV"></span></div>
       <div class="row dkrow"><label for="dockMag">가까이 가면 커지는 정도</label><input type="range" id="dockMag" min="100" max="240" step="10"><span class="tag" id="dockMagV"></span></div>
-      <p class="hint">펼쳐진 버튼에 마우스를 가져가면 가까운 버튼일수록 크게 보여요. 100%로 두면 커지지 않아요.</p>
+      <p class="hint">펼쳐진 아이콘에 마우스를 가져가면 가까운 아이콘일수록 크게 보이고, 이름이 위에 떠요. 100%로 두면 커지지 않아요.</p>
       <label class="chk" for="optKey"><input type="checkbox" id="optKey"> 박스 구석에 키 표시</label>
       <label class="rng" for="optStk">구간 스티커 크기 <input type="range" id="optStk" min="10" max="30" step="1"><span id="stkV" class="tag"></span></label>
       <label class="rng" for="optMargin">종이 여백 <input type="range" id="optMargin" min="4" max="15" step="1"><span id="marginV" class="tag"></span></label>
@@ -384,7 +384,6 @@ button:disabled{opacity:.4;cursor:default}
   </section>
   <div id="quick">
     <div id="quickMenu" hidden>
-      <button type="button" data-pop="set">설정</button><button type="button" data-pop="conti">콘티 · 유튜브</button><button type="button" data-pop="hist">곡 기록</button><button type="button" data-pop="lib">보관함</button><button type="button" data-pop="shelf">서재</button><button type="button" data-pop="work">작업대</button><button type="button" data-pop="log">기록</button>
     </div>
     <button type="button" id="quickBtn" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 16L6 7M16 16l11-6M16 16l8 11M16 16L7 25M6 7l-3 1M27 10l2-4M24 27l3 2M7 25l-4 1"/><circle cx="6" cy="7" r="2"/><circle cx="27" cy="10" r="2"/><circle cx="24" cy="27" r="2"/><circle cx="7" cy="25" r="2"/><circle class="c" cx="16" cy="16" r="4"/></svg><span id="quickLabel">바로 열기</span></button>
   </div>
@@ -396,13 +395,18 @@ body[data-view=home] #quick{display:none}
 #quickBtn{display:flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border-radius:999px;border:1px solid var(--cy);background:rgba(5,17,58,.92);color:#eef8ff;box-shadow:0 0 18px rgba(56,150,255,.55);font-weight:700}
 #quickBtn svg{width:30px;height:30px;fill:none;stroke:var(--cy);stroke-width:1.5;stroke-linecap:round}
 #quickBtn svg circle.c{fill:#bfe0ff;stroke:none;animation:blink 2.2s ease-in-out infinite}
-#quickMenu{display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-right:22px;border-right:1px solid var(--cy);margin-right:22px}
-#quickMenu[hidden]{display:none}
 .dkrow{display:flex;align-items:center;gap:10px}.dkrow input[type=range]{flex:1;min-width:120px;accent-color:var(--cy)}.dkrow .tag{min-width:48px;text-align:right}
-#quickMenu button{font-size:calc(var(--dk,14)*1px);transform-origin:right center;transition:transform .09s ease-out,margin .09s ease-out;will-change:transform}
-#quickMenu button{position:relative;padding:.45em 1em;border-radius:999px;border:1px solid var(--cy2);background:rgba(5,17,58,.95);color:#eef8ff;white-space:nowrap}
-#quickMenu button::after{content:"";position:absolute;right:-23px;top:50%;width:22px;height:1px;background:var(--cy)}
-#quickMenu button:hover{border-color:var(--cy);background:rgba(44,116,245,.4)}
+#quick{flex-direction:row;align-items:flex-end;gap:10px}
+#quickMenu{display:flex;flex-direction:row;align-items:flex-end;gap:calc(var(--dk,14)*.5px);padding:7px 10px;border:1px solid var(--cy2);border-radius:18px;background:rgba(5,17,58,.92);box-shadow:0 0 18px rgba(56,150,255,.35)}
+#quickMenu[hidden]{display:none}
+#quickMenu button{position:relative;flex:none;width:calc(var(--dk,14)*3px);height:calc(var(--dk,14)*3px);padding:0;display:flex;align-items:center;justify-content:center;border-radius:26%;border:1px solid var(--cy2);background:#0a2466;color:#eef8ff;transform-origin:bottom center;transition:transform .09s ease-out,margin .09s ease-out,background .12s;will-change:transform}
+#quickMenu button[hidden]{display:none}
+#quickMenu button svg{width:56%;height:56%;fill:none;stroke:#cfe8ff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#quickMenu button:hover,#quickMenu button:focus-visible{border-color:#9fd0ff;background:#2c74f5}
+#quickMenu button:hover svg,#quickMenu button:focus-visible svg{stroke:#fff}
+#quickMenu .tip{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:2px 8px;border-radius:7px;background:#eaf6ff;color:#05113a;font:700 11px/1.5 var(--f-b);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .1s}
+#quickMenu button:hover .tip,#quickMenu button:focus-visible .tip{opacity:1}
+@media(max-width:700px){#quick{flex-direction:column;align-items:flex-end}#quickMenu{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 32px)}}
 .view.pop{display:flex!important;flex-direction:column;position:absolute;inset:auto 16px 64px auto;width:min(470px,calc(100% - 32px));max-height:calc(100% - 78px);overflow:auto;z-index:6;padding:0;gap:8px;animation:drawerIn .2s ease-out;transform-origin:100% 100%;filter:drop-shadow(0 12px 30px rgba(0,0,0,.8))}
 .view.pop .panel{flex:none;width:auto;max-height:none;background:rgba(5,14,38,.98)}
 .view.pop .stage{flex:none;aspect-ratio:420/297}
@@ -499,7 +503,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-28";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-29";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1387,7 +1391,7 @@ $("shelfList").addEventListener("click",function(ev){
 /* ---------- 설정 · 키 변환기 ---------- */
 function runTr(){$("trOut").textContent=transpose(state.tr.text,state.tr.from,state.tr.to);syncHud()}
 function syncInputs(){
-  $("optQHover").checked=!!state.qHover;$("dockSize").value=state.dockSize;$("dockMag").value=state.dockMag;$("dockSizeV").textContent=state.dockSize+"px";$("dockMagV").textContent=state.dockMag+"%";$("quickMenu").style.setProperty("--dk",state.dockSize);
+  $("optQHover").checked=!!state.qHover;$("dockSize").value=state.dockSize;$("dockMag").value=state.dockMag;$("dockSizeV").textContent=state.dockSize*3+"px";$("dockMagV").textContent=state.dockMag+"%";$("quickMenu").style.setProperty("--dk",state.dockSize);
   $("docName").value=state.name||"";$("optHl").checked=!!state.hl;$("hlName").value=state.hlName;$("hlLyric").value=state.hlLyric;$("teamCnt").textContent=teamList().length?teamList().length+"명 저장됨":"아직 없음";$("optKey").checked=!!state.showKey;$("sermon").value=state.sermon;
   $("optStk").value=state.stk;$("stkV").textContent=state.stk+"PT";$("optMargin").value=state.margin;$("marginV").textContent=state.margin+"MM";
   syncMeta();$("mDraft").value=state.draft;$("optHead").checked=!!state.head;$("optCHead").checked=!!state.cHead;
@@ -1685,6 +1689,11 @@ var pop=null;
 function refreshView(v){if(v==="work"){buildSongs();render()}if(v==="lib")renderLib();if(v==="conti")renderConti(true);if(v==="shelf")renderShelf();if(v==="hist")renderHist()}
 function closePop(){if(pop){$("v-"+pop).classList.remove("pop");pop=null}$("quickLabel").textContent="바로 열기";$("quickMenu").hidden=true;$("quickBtn").setAttribute("aria-expanded","false")}
 function openPop(v){closePop();if(v===view||!SECT[v]||v==="home")return;pop=v;$("v-"+v).classList.add("pop");refreshView(v);$("quickLabel").textContent=SECT[v]+" 닫기";log(SECT[v]+" 팝업")}
+/* 바로 열기 아이콘은 첫 화면 아이콘을 그대로 가져다 쓴다 */
+(function(){var m=$("quickMenu");m.textContent="";[].forEach.call(document.querySelectorAll(".dock [data-go]"),function(d){
+  var b=document.createElement("button"), sv=d.querySelector("svg"), tip=document.createElement("span"), id=d.dataset.go;
+  b.type="button";b.dataset.pop=id;b.setAttribute("aria-label",SECT[id]||d.textContent.trim());if(sv)b.appendChild(sv.cloneNode(true));
+  tip.className="tip";tip.textContent=SECT[id]||d.textContent.trim();b.appendChild(tip);m.appendChild(b)})})();
 function quickShow(on){
   var m=$("quickMenu");m.hidden=!on;$("quickBtn").setAttribute("aria-expanded",String(on));
   [].forEach.call(m.children,function(b){b.hidden=b.dataset.pop===view});dockMag(null);
@@ -1699,17 +1708,16 @@ $("quickBtn").addEventListener("click",function(){
 $("quick").addEventListener("mouseenter",function(){clearTimeout(qTimer);if(state.qHover&&!pop&&$("quickMenu").hidden){qByHover=true;quickShow(true)}});
 $("quick").addEventListener("mouseleave",function(){if(!qByHover)return;clearTimeout(qTimer);qTimer=setTimeout(function(){if(qByHover&&!pop){qByHover=false;quickShow(false)}},320)});
 /* 맥의 Dock 처럼: 마우스에 가까운 버튼일수록 크게, 옆 버튼은 밀려난다 */
-function dockMag(y){
-  var mag=(state.dockMag||100)/100, bs=$("quickMenu").children, i, b, r, d, sc, h, reach;
+function dockMag(x){
+  var mag=(state.dockMag||100)/100, bs=$("quickMenu").children, col=getComputedStyle($("quick")).flexDirection==="column", i, b, r, d, sc, w, reach;
   for(i=0;i<bs.length;i++){b=bs[i];if(b.hidden)continue;
-    if(y==null||mag<=1){b.style.transform="";b.style.margin="";continue}
-    h=b.offsetHeight;r=b.getBoundingClientRect();reach=h*2.6;
-    var c0=parseFloat(b.dataset.cy||"0");if(!b.style.transform)b.dataset.cy=c0=r.top+r.height/2;   // 커지기 전의 자리로 거리를 잰다
-    d=Math.abs(y-(r.top+r.height/2));sc=d<reach?1+(mag-1)*(.5+.5*Math.cos(Math.PI*d/reach)):1;
-    b.style.transform=sc>1.005?"scale("+sc.toFixed(3)+")":"";b.style.margin=sc>1.005?(h*(sc-1)/2).toFixed(1)+"px 0":"";
+    if(x==null||mag<=1||col){b.style.transform="";b.style.margin="";continue}
+    w=b.offsetWidth;r=b.getBoundingClientRect();reach=w*2.4;
+    d=Math.abs(x-(r.left+r.width/2));sc=d<reach?1+(mag-1)*(.5+.5*Math.cos(Math.PI*d/reach)):1;
+    b.style.transform=sc>1.005?"scale("+sc.toFixed(3)+")":"";b.style.margin=sc>1.005?"0 "+(w*(sc-1)/2).toFixed(1)+"px":"";
   }
 }
-$("quickMenu").addEventListener("mousemove",function(e){dockMag(e.clientY)});
+$("quickMenu").addEventListener("mousemove",function(e){dockMag(e.clientX)});
 $("quickMenu").addEventListener("mouseleave",function(){dockMag(null)});
 $("quickMenu").addEventListener("click",function(e){var b=e.target.closest("[data-pop]");if(b)openPop(b.dataset.pop)});
 function setView(v){
