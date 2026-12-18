@@ -6,6 +6,10 @@
 <title>송폼 콘티</title>
 <meta name="claude:search" content="찬양팀 송폼(SF) 시트를 만드는 도구입니다. 첫 화면은 가운데 3D 코어를 둘러싼 계기판 패널들이고, 패널을 누르거나 말로 부르면 작업대, 보관함, 키 변환기, 설정이 열립니다. 작업대에서는 A3 가로 한 장을 칸으로 나눠 경계선을 끌어 크기를 바꾸고, 악보에 노란 구간 스티커를 붙여 PDF로 저장하며, 올린 악보는 보관함에 남습니다. 어두운 바탕에 푸른 빛 계기판과 3D 코어가 있는 AI 비서 화면의 찬양 콘티 메이커입니다.">
 <meta name="theme-color" content="#01040e">
+<link rel="manifest" href="manifest.webmanifest?v=3">
+<link rel="icon" type="image/png" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="송폼 콘티"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -629,7 +633,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-36";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-37";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2307,13 +2311,10 @@ function loop(ts){var dt=Math.min(.1,(ts-lastTs)/1000||0);lastTs=ts;en+=(energy-
 /* ---------- 홈페이지로 열렸을 때: 앱 설치 ---------- */
 if(SOLO){
   try{
-    var lk=document.createElement("link");lk.rel="manifest";lk.href="manifest.webmanifest";document.head.appendChild(lk);
-    var ic=document.createElement("link");ic.rel="apple-touch-icon";ic.href="apple-touch-icon.png";document.head.appendChild(ic);
-    var fv=document.createElement("link");fv.rel="icon";fv.type="image/png";fv.href="icon-192.png";document.head.appendChild(fv);
     if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
     /* 앱으로 설치 · 링크 공유 */
     var defer=null, UA=navigator.userAgent, isIOS=/iphone|ipad|ipod/i.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1), isAnd=/android/i.test(UA), isMac=/mac/i.test(navigator.platform)&&!isIOS, isSafari=/safari/i.test(UA)&&!/chrome|crios|edg|fxios|android/i.test(UA);
-    var standalone=(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true, APPURL=location.origin+location.pathname;
+    var standalone=(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true, APPURL=location.origin+location.pathname.replace(/index\.html$/,""), INSTURL=APPURL+"?install";
     var instSteps=function(){
       if(isIOS)return isSafari?["화면 아래(또는 위)의 공유 버튼(네모에서 화살표가 나오는 모양)을 눌러요.","목록을 내려 “홈 화면에 추가”를 눌러요.","오른쪽 위 “추가”를 누르면 홈 화면에 코어 아이콘이 생겨요."]:["아이폰에서는 Safari로 열어야 설치할 수 있어요. 이 주소를 Safari에 붙여 넣어 열어요.","Safari의 공유 버튼을 누르고 “홈 화면에 추가”를 눌러요.","“추가”를 누르면 홈 화면에 코어 아이콘이 생겨요."];
       if(isAnd)return ["Chrome 오른쪽 위의 점 세 개(⋮)를 눌러요.","“앱 설치” 또는 “홈 화면에 추가”를 눌러요.","“설치”를 누르면 홈 화면에 코어 아이콘이 생겨요."];
@@ -2322,14 +2323,16 @@ if(SOLO){
     };
     var instOpen=function(){
       var ol=$("instSteps");ol.textContent="";instSteps().forEach(function(t){var li=document.createElement("li");li.textContent=t;ol.appendChild(li)});
-      $("instNow").hidden=!defer;$("instState").textContent=standalone?"지금 설치한 앱으로 열려 있어요.":defer?"아래 “지금 설치”를 누르면 바로 설치돼요.":"";$("instUrl").value=APPURL;$("instDlg").showModal();
+      $("instNow").hidden=!defer;$("instState").textContent=standalone?"지금 설치한 앱으로 열려 있어요.":defer?"아래 “지금 설치”를 누르면 바로 설치돼요.":"";$("instUrl").value=INSTURL;if(!$("instDlg").open)$("instDlg").showModal();
     };
     var share=function(){
-      var d={title:"송폼 콘티",text:"찬양팀 송폼 시트와 콘티를 만드는 도구예요. 열어서 앱으로 설치할 수 있어요.",url:APPURL};
+      var d={title:"송폼 콘티",text:"찬양팀 송폼 시트와 콘티를 만드는 앱이에요. 열면 바로 설치 화면이 떠요.",url:INSTURL};
       if(navigator.share){navigator.share(d).then(null,function(){});return}
-      (navigator.clipboard?navigator.clipboard.writeText(APPURL):Promise.reject()).then(function(){toast("주소를 복사했어요. 카톡이나 문자에 붙여 넣어 보내면 돼요.")},function(){$("instUrl").select();toast("주소 칸을 길게 눌러 복사해 주세요.")});
+      (navigator.clipboard?navigator.clipboard.writeText(INSTURL):Promise.reject()).then(function(){toast("주소를 복사했어요. 카톡이나 문자에 붙여 넣어 보내면 돼요.")},function(){$("instUrl").select();toast("주소 칸을 길게 눌러 복사해 주세요.")});
     };
-    window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();defer=e;$("instNow").hidden=false});
+    window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();defer=e;$("instNow").hidden=false;if($("instDlg").open)$("instState").textContent="아래 “지금 설치”를 누르면 바로 설치돼요."});
+    /* 공유받은 주소(?install)로 들어오면 설치 화면을 바로 띄운다 */
+    if(/[?&#]install\b/.test(location.search+location.hash)&&!standalone){setTimeout(instOpen,900);try{history.replaceState(null,"",APPURL)}catch(e){}}
     window.addEventListener("appinstalled",function(){defer=null;standalone=true;$("btnInstall").hidden=true;$("instBar").hidden=true;toast("앱으로 설치했어요. 홈 화면의 코어 아이콘으로 열 수 있어요.")});
     $("btnInstall").hidden=standalone;
     $("btnInstall").addEventListener("click",instOpen);
