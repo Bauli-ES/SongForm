@@ -440,7 +440,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",key:"키 변환기",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-10";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-11";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -511,9 +511,16 @@ function normKey(k){
 /* ---------- 악보 위 코드 덧붙이기: 그림은 그대로 두고, 읽어 둔 코드(원키 기준)를 연주키로 바꿔 그 자리에 덮어 그린다 ---------- */
 function chordOn(s){return !!(s&&s.from&&s.to&&s.from!==s.to)}
 function chordText(s,c){return chordOn(s)?transpose(c.t,s.from,s.to):c.t}
-function chordBox(ctx,c,txt,dh){var px=Math.max(9,(c.h||.018)*dh*1.1);ctx.font=font(px,{b:true});return {px:px,w:Math.max(ctx.measureText(txt).width,ctx.measureText(c.t).width)+px*.34,h:px*1.24}}
-function drawChord(ctx,c,txt,dh,only){var b=chordBox(ctx,c,txt,dh);if(only!==2){ctx.fillStyle="#fff";ctx.fillRect(-b.w/2,-b.h/2,b.w,b.h)}if(only===1)return b;ctx.fillStyle="#c0161b";ctx.font=font(b.px,{b:true});ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(txt,0,b.px*.04);ctx.textAlign="left";return b}
-function drawM(ctx,a,m){if(a.ch)drawChord(ctx,m,chordText(a.ch,m),a.dh);else drawMark(ctx,m.t)}
+function chordBox(ctx,c,txt,dh,sc){var p0=Math.max(9,(c.h||.018)*dh*1.1), px=p0*(sc||1);ctx.font=font(p0,{b:true});var ow=ctx.measureText(c.t).width;ctx.font=font(px,{b:true});return {px:px,w:Math.max(ctx.measureText(txt).width,ow)+p0*.34,h:p0*1.24}}
+/* 바뀐 코드가 옆 코드와 겹칠 만큼 길어지면 그 둘만 글씨를 줄인다 (흰 바탕은 원래 코드를 가리는 크기 그대로) */
+function chordFit(ctx,s,rec,dw,dh){
+  var L=(rec.chords||[]).map(function(m){var px=Math.max(9,(m.h||.018)*dh*1.1);ctx.font=font(px,{b:true});return {m:m,px:px,w:ctx.measureText(chordText(s,m)).width+px*.3,sc:1}}), M=new Map();
+  for(var i=0;i<L.length;i++)for(var j=i+1;j<L.length;j++){var a=L[i],b=L[j];if(Math.abs(a.m.y-b.m.y)*dh>Math.max(a.px,b.px)*.8)continue;
+    var d=Math.abs(a.m.x-b.m.x)*dw, need=(a.w+b.w)/2;if(need>d){var k=Math.max(.62,d/need);a.sc=Math.min(a.sc,k);b.sc=Math.min(b.sc,k)}}
+  L.forEach(function(o){M.set(o.m,o.sc)});return M;
+}
+function drawChord(ctx,c,txt,dh,only,sc){var b=chordBox(ctx,c,txt,dh,sc);if(only!==2){ctx.fillStyle="#fff";ctx.fillRect(-b.w/2,-b.h/2,b.w,b.h)}if(only===1)return b;ctx.fillStyle="#c0161b";ctx.font=font(b.px,{b:true});ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(txt,0,b.px*.04);ctx.textAlign="left";return b}
+function drawM(ctx,a,m){if(a.ch)drawChord(ctx,m,chordText(a.ch,m),a.dh,0,a.sc);else drawMark(ctx,m.t)}
 function chordCount(s){return live(s).reduce(function(n,r){return n+(r.chords||[]).length},0)}
 function parseChords(txt){
   var m=/\{[\s\S]*\}/.exec(String(txt||"").replace(/[\u201c\u201d]/g,'"')), d=null;
@@ -662,10 +669,11 @@ function drawPage(cv,page,forExport){
       var ix=x+i*(iw+G)+(iw-dw)/2;
       ctx.drawImage(el,ix,top,dw,dh);
       geo.imgs.push({rec:rec,song:s,x:ix,y:top,w:dw,h:dh});
-      if(chordOn(s))(rec.chords||[]).forEach(function(m){ctx.save();ctx.translate(ix+m.x*dw,top+m.y*dh);drawChord(ctx,m,chordText(s,m),dh,1);ctx.restore()});   // 흰 바탕을 먼저 다 깔아야 옆 코드 글자를 가리지 않는다
+      var fit=chordOn(s)?chordFit(ctx,s,rec,dw,dh):null;
+      if(fit)(rec.chords||[]).forEach(function(m){ctx.save();ctx.translate(ix+m.x*dw,top+m.y*dh);drawChord(ctx,m,chordText(s,m),dh,1,fit.get(m));ctx.restore()});   // 흰 바탕을 먼저 다 깔아야 옆 코드 글자를 가리지 않는다
       if(chordOn(s))(rec.chords||[]).forEach(function(m){
-        var mx=ix+m.x*dw, my=top+m.y*dh;ctx.save();ctx.translate(mx,my);var b=drawChord(ctx,m,chordText(s,m),dh,2);ctx.restore();ctx.textBaseline="middle";
-        geo.marks.push({rec:rec,m:m,ch:s,dh:dh,x:mx-b.w/2,y:my-b.h/2,w:b.w,h:b.h});
+        var mx=ix+m.x*dw, my=top+m.y*dh;ctx.save();ctx.translate(mx,my);var b=drawChord(ctx,m,chordText(s,m),dh,2,fit.get(m));ctx.restore();ctx.textBaseline="middle";
+        geo.marks.push({rec:rec,m:m,ch:s,dh:dh,sc:fit.get(m),x:mx-b.w/2,y:my-b.h/2,w:b.w,h:b.h});
       });
       (rec.marks||[]).forEach(function(m){
         var mx=ix+m.x*dw, my=top+m.y*dh;ctx.save();ctx.translate(mx,my);var b=drawMark(ctx,m.t);ctx.restore();ctx.textBaseline="middle";
