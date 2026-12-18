@@ -163,6 +163,7 @@ button:disabled{opacity:.4;cursor:default}
 #songs{display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0;padding-right:2px}
 .song{border:1px solid var(--line);background:rgba(3,9,26,.9);padding:9px;display:flex;flex-direction:column;gap:8px}
 .song.on{border-color:var(--cy2);box-shadow:inset 3px 0 0 var(--cy)}
+.song{transition:opacity .18s}.song:not(.on){opacity:.45}.song:not(.on):hover,.song:not(.on):focus-within{opacity:.9}.song:only-child{opacity:1}
 .song .h{display:flex;gap:8px;align-items:center}
 .song .num{font:700 20px/1 var(--f-d);color:var(--cy);font-variant-numeric:tabular-nums;width:26px;flex:none}
 .song .ops{display:flex;gap:4px;flex:none}
@@ -491,7 +492,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-26";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-27";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -808,8 +809,8 @@ function setZoom(z,cell){
   zoom=clamp(z,minZoom,5);var cw=fitCanvas(), ch=cw*297/420;render();
   if(cell){st.scrollLeft=cell.x/W*cw-8;st.scrollTop=cell.y/H*ch-8}else{st.scrollLeft=cx*cw-st.clientWidth/2;st.scrollTop=cy*ch-st.clientHeight/2}
 }
-$("zIn").addEventListener("click",function(){setZoom(zoom<1?1:zoom+.5)});
-$("zOut").addEventListener("click",function(){setZoom(zoom>1?Math.max(1,zoom-.5):minZoom)});
+$("zIn").addEventListener("click",function(){setZoom(Math.round(zoom*10+1+1e-6)/10)});   // 10%씩
+$("zOut").addEventListener("click",function(){var z=Math.round(zoom*10-1-1e-6)/10;setZoom(z<minZoom?minZoom:z)});
 $("btnFocus").addEventListener("click",function(){
   var c=(cvMain._page?cvMain._page.cells:[]).filter(function(x){return x.song&&x.song.id===state.sel})[0];if(!c){toast("곡을 먼저 골라 주세요.");return}
   if(zoom>1.01){setZoom(1);$("btnFocus").textContent="고른 곡 크게";return}
