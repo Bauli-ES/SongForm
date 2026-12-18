@@ -488,7 +488,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-19";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-20";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1777,7 +1777,7 @@ function zap(c,pts,amp,seed,w,al){
   for(i=0;i<n;i++){p=pts[i];q=pts[Math.min(n-1,i+1)];var p0=pts[Math.max(0,i-1)];dx=q.x-p0.x;dy=q.y-p0.y;l=Math.sqrt(dx*dx+dy*dy)||1;
     o=(i===0||i===n-1)?0:(R()-.5)*2*amp*(.45+.55*Math.sin(Math.PI*i/(n-1)));out.push({x:p.x-dy/l*o,y:p.y+dx/l*o})}
   c.lineJoin="miter";
-  c.strokeStyle="rgba(70,160,255,"+(al*.35).toFixed(3)+")";c.lineWidth=w*3.4;c.beginPath();c.moveTo(out[0].x,out[0].y);for(i=1;i<n;i++)c.lineTo(out[i].x,out[i].y);c.stroke();
+  c.strokeStyle="rgba(70,160,255,"+(al*.35).toFixed(3)+")";c.lineWidth=w*2.4;c.beginPath();c.moveTo(out[0].x,out[0].y);for(i=1;i<n;i++)c.lineTo(out[i].x,out[i].y);c.stroke();
   c.strokeStyle="rgba(235,247,255,"+al.toFixed(3)+")";c.lineWidth=w;c.beginPath();c.moveTo(out[0].x,out[0].y);for(i=1;i<n;i++)c.lineTo(out[i].x,out[i].y);c.stroke();
   return out;
 }
@@ -1786,16 +1786,16 @@ function tree(x,y,ang,len,w,al,rnd,depth,paths){
   var steps=Math.max(3,Math.round(len/8)), seg=len/steps, pts=[{x:x,y:y}], i;
   for(i=0;i<steps;i++){
     ang+=(rnd()-.5)*(depth?.95:.6);x+=Math.cos(ang)*seg;y+=Math.sin(ang)*seg;pts.push({x:x,y:y});
-    if(depth<4&&paths.length<70&&rnd()<(depth?.3:.5))tree(x,y,ang+(rnd()<.5?-1:1)*(.3+rnd()*.85),len*(1-i/steps*.6)*(.3+rnd()*.38)+5,w*.58,al*.78,rnd,depth+1,paths);
+    if(depth<4&&paths.length<34&&rnd()<(depth?.2:.34))tree(x,y,ang+(rnd()<.5?-1:1)*(.3+rnd()*.85),len*(1-i/steps*.6)*(.3+rnd()*.38)+5,w*.58,al*.78,rnd,depth+1,paths);
   }
   paths.push({p:pts,w:w,a:al});
 }
 function strokeTree(c,paths){
   var i,j,P;
   c.save();c.globalCompositeOperation="lighter";c.lineJoin="round";c.lineCap="round";
-  for(i=0;i<paths.length;i++){P=paths[i];c.strokeStyle="rgba(40,130,255,"+(P.a*.2).toFixed(3)+")";c.lineWidth=P.w*4.5+2;c.beginPath();c.moveTo(P.p[0].x,P.p[0].y);for(j=1;j<P.p.length;j++)c.lineTo(P.p[j].x,P.p[j].y);c.stroke()}
-  for(i=0;i<paths.length;i++){P=paths[i];c.strokeStyle="rgba(120,190,255,"+(P.a*.55).toFixed(3)+")";c.lineWidth=P.w*1.9+.6;c.beginPath();c.moveTo(P.p[0].x,P.p[0].y);for(j=1;j<P.p.length;j++)c.lineTo(P.p[j].x,P.p[j].y);c.stroke()}
-  for(i=0;i<paths.length;i++){P=paths[i];c.strokeStyle="rgba(240,249,255,"+Math.min(1,P.a).toFixed(3)+")";c.lineWidth=Math.max(.55,P.w*.8);c.beginPath();c.moveTo(P.p[0].x,P.p[0].y);for(j=1;j<P.p.length;j++)c.lineTo(P.p[j].x,P.p[j].y);c.stroke()}
+  for(i=0;i<paths.length;i++){P=paths[i];c.strokeStyle="rgba(40,130,255,"+(P.a*.2).toFixed(3)+")";c.lineWidth=P.w*3+1;c.beginPath();c.moveTo(P.p[0].x,P.p[0].y);for(j=1;j<P.p.length;j++)c.lineTo(P.p[j].x,P.p[j].y);c.stroke()}
+  for(i=0;i<paths.length;i++){P=paths[i];c.strokeStyle="rgba(120,190,255,"+(P.a*.55).toFixed(3)+")";c.lineWidth=P.w*1.3+.3;c.beginPath();c.moveTo(P.p[0].x,P.p[0].y);for(j=1;j<P.p.length;j++)c.lineTo(P.p[j].x,P.p[j].y);c.stroke()}
+  for(i=0;i<paths.length;i++){P=paths[i];c.strokeStyle="rgba(240,249,255,"+Math.min(1,P.a).toFixed(3)+")";c.lineWidth=Math.max(.4,P.w*.6);c.beginPath();c.moveTo(P.p[0].x,P.p[0].y);for(j=1;j<P.p.length;j++)c.lineTo(P.p[j].x,P.p[j].y);c.stroke()}
   c.restore();
 }
 function bez(a,b,t){var mx=(a.x+b.x)/2,u=1-t;return {x:u*u*u*a.x+3*u*u*t*mx+3*u*t*t*mx+t*t*t*b.x,y:u*u*u*a.y+3*u*u*t*a.y+3*u*t*t*b.y+t*t*t*b.y}}
@@ -1837,12 +1837,12 @@ function drawBrain(t){
       var f=clamp((now-fire.t)/470,0,1), nseg=Math.max(2,Math.round(26*f)), z2;
       // 굵은 전류가 선을 타고 패널까지 달려간다. 매번 모양이 바뀌어 번쩍인다
       zp=[];for(zi=0;zi<=nseg;zi++)zp.push(bez(a,b,f*zi/nseg));
-      zap(c,zp,11,fl*17+3,2.6,.98);
-      z2=zap(c,zp,18,fl*29+11,1.1,.6);
+      zap(c,zp,8,fl*17+3,1.6,.98);
+      z2=zap(c,zp,13,fl*29+11,.8,.55);
       // 줄기 곳곳에서 가는 가지가 갈라져 나온다
       var tp=[], tr=zrand(fl*13+5), dir=Math.atan2(b.y-a.y,b.x-a.x);
-      for(zi=2;zi<z2.length;zi+=3){if(tr()<.75)tree(z2[zi].x,z2[zi].y,dir+(tr()<.5?-1:1)*(.5+tr()*.9),26+tr()*60,1.1,.7,tr,1,tp)}
-      tree(z2[z2.length-1].x,z2[z2.length-1].y,dir+(tr()-.5),30+tr()*40,1.3,.85,tr,1,tp);
+      for(zi=2;zi<z2.length;zi+=3){if(tr()<.5)tree(z2[zi].x,z2[zi].y,dir+(tr()<.5?-1:1)*(.5+tr()*.9),22+tr()*46,.8,.65,tr,1,tp)}
+      tree(z2[z2.length-1].x,z2[z2.length-1].y,dir+(tr()-.5),26+tr()*34,.9,.8,tr,1,tp);
       strokeTree(c,tp);
       q=bez(a,b,f);var hg=c.createRadialGradient(q.x,q.y,0,q.x,q.y,22);hg.addColorStop(0,"rgba(235,247,255,.95)");hg.addColorStop(.3,"rgba(110,190,255,.55)");hg.addColorStop(1,"rgba(60,150,255,0)");c.fillStyle=hg;c.beginPath();c.arc(q.x,q.y,22,0,6.2832);c.fill();
       if(f>.9){var pr2=el.getBoundingClientRect();c.strokeStyle="rgba(200,235,255,"+((f-.9)*8).toFixed(3)+")";c.lineWidth=2;c.strokeRect(pr2.left-br.left-2,pr2.top-br.top-2,pr2.width+4,pr2.height+4)}
@@ -1873,6 +1873,44 @@ function geo(sub){
 }
 var GEO_BIG=geo(true), GEO_SMALL=geo(false), ORBIT=[];
 (function(){for(var i=0;i<46;i++)ORBIT.push([i*2.39996,(i*.618)%1*2-1,1.75+((i*7)%10)/22,.3+((i*13)%10)/25])})();
+/* 실사 같은 구체: 구 표면의 각 점에서 흐르는 잡음을 읽어 플라스마 결을 만들고, 가장자리 빛·반사광·속의 핵을 더한다 */
+var OT=null;
+function orbTex(t,v,en){
+  var N=150, i, x, y;
+  if(!OT){var cv=document.createElement("canvas");cv.width=cv.height=N;OT={cv:cv,cx:cv.getContext("2d"),n:0,P:new Uint8Array(512),G:new Float32Array(256)};OT.im=OT.cx.createImageData(N,N);
+    var rr=zrand(4711);for(i=0;i<256;i++){OT.P[i]=i;OT.G[i]=rr()}for(i=255;i>0;i--){var j=Math.floor(rr()*(i+1)),tmp=OT.P[i];OT.P[i]=OT.P[j];OT.P[j]=tmp}for(i=0;i<256;i++)OT.P[i+256]=OT.P[i]}
+  if(OT.n++%2&&!still)return OT.cv;
+  var P=OT.P, G=OT.G, d=OT.im.data, h=N/2, ca=Math.cos(t*.21), sa=Math.sin(t*.21), cb=Math.cos(.42), sb=Math.sin(.42), ft=t*.16, o=0;
+  function ns(X,Y,Z){
+    var xi=Math.floor(X),yi=Math.floor(Y),zi=Math.floor(Z),xf=X-xi,yf=Y-yi,zf=Z-zi,u=xf*xf*(3-2*xf),w=yf*yf*(3-2*yf),q=zf*zf*(3-2*zf);
+    xi&=255;yi&=255;zi&=255;
+    var A=P[xi]+yi,B=P[xi+1]+yi,AA=P[A]+zi,AB=P[A+1]+zi,BA=P[B]+zi,BB=P[B+1]+zi;
+    var x1=G[P[AA]]+(G[P[BA]]-G[P[AA]])*u, x2=G[P[AB]]+(G[P[BB]]-G[P[AB]])*u, x3=G[P[AA+1]]+(G[P[BA+1]]-G[P[AA+1]])*u, x4=G[P[AB+1]]+(G[P[BB+1]]-G[P[AB+1]])*u;
+    var y1=x1+(x2-x1)*w, y2=x3+(x4-x3)*w;return y1+(y2-y1)*q;
+  }
+  for(y=0;y<N;y++)for(x=0;x<N;x++,o+=4){
+    var px=(x+.5-h)/(h-1.5), py=(y+.5-h)/(h-1.5), r2=px*px+py*py;
+    if(r2>=1.04){d[o+3]=0;continue}
+    var dd=Math.sqrt(r2), z=r2<1?Math.sqrt(1-r2):0;
+    // 구를 천천히 돌린다
+    var X=px*ca+z*sa, Z=-px*sa+z*ca, Y=py*cb-Z*sb;Z=py*sb+Z*cb;
+    var n1=ns(X*1.7+11,Y*1.7+ft,Z*1.7+3)*.65+ns(X*3.6+5,Y*3.6-ft*1.3,Z*3.6+9)*.35;
+    var wv=(n1-.5)*1.5, n2=ns(X*3.1+wv+2,Y*3.1+wv-ft*1.7,Z*3.1+7), n3=ns(X*6.4-wv,Y*6.4+ft*2.2,Z*6.4+wv+1);
+    var vein=1-Math.abs(2*n2-1);vein=vein*vein;vein=vein*vein*vein;        // 가는 빛의 실핏줄
+    var fine=1-Math.abs(2*n3-1);fine=fine*fine;fine*=fine;
+    var core=Math.exp(-r2*4.2);                                            // 속에서 비치는 핵
+    var heat=n1*.34+vein*.62+fine*.2+core*(.62+v*.5+en*.15)+v*.1;
+    var R0,G0,B0,m;
+    if(heat<.5){m=heat/.5;R0=5+25*m;G0=16+104*m;B0=70+185*m}else{m=(heat-.5)/.65;if(m>1)m=1;R0=30+210*m;G0=120+128*m;B0=255}
+    var sh=.34+.66*z, rim=1-z;rim=rim*rim*rim;                             // 가장자리로 갈수록 어둡고, 맨 끝은 테두리 빛
+    var sp=-.42*px-.58*py+.69*z;sp=sp>0?Math.pow(sp,46):0;                 // 유리 같은 반사광
+    var sp2=.5*px+.62*py+.6*z;sp2=sp2>0?Math.pow(sp2,14)*.16:0;
+    R0=R0*sh+70*rim+235*sp+60*sp2;G0=G0*sh+150*rim+242*sp+110*sp2;B0=B0*sh+255*rim+255*sp+200*sp2;
+    d[o]=R0>255?255:R0;d[o+1]=G0>255?255:G0;d[o+2]=B0>255?255:B0;
+    var al=(1.02-dd)*(h-1.5)*.9;d[o+3]=al>=1?255:al<=0?0:al*255;
+  }
+  OT.cx.putImageData(OT.im,0,0);return OT.cv;
+}
 function drawOrb(c,x,y,size){
   var t=ph, big=size>=90, k=size/190, v=vl, R=size*.255*(1+pulse*.1+en*.05+v*.17+Math.sin(t*1.6)*.022), i, j, a, r, q;
   var ya=t*.42, xa=.55+Math.sin(t*.29)*.3, cy1=Math.cos(ya), sy1=Math.sin(ya), cx1=Math.cos(xa), sx1=Math.sin(xa);
@@ -1882,7 +1920,7 @@ function drawOrb(c,x,y,size){
   c.fillStyle=g;c.beginPath();c.arc(0,0,size*.62,0,6.2832);c.fill();
   // 바깥 계기 고리 (평면): 눈금, 호, 도는 표식
   c.strokeStyle="rgba(56,150,255,.3)";c.lineWidth=1;c.setLineDash([2,6]);c.beginPath();c.arc(0,0,94*k,0,6.2832);c.stroke();c.setLineDash([]);
-  [[88,t*.33,1.6,2.8],[88,t*.33+2.5,.7,2.8],[88,t*.33+4.1,1.2,2.8],[80,-t*.55,2.3,1.2],[80,-t*.55+3.4,.9,1.2]].forEach(function(s){
+  [[88,t*.33,1.6,1.3],[88,t*.33+2.5,.7,1.3],[88,t*.33+4.1,1.2,1.3],[80,-t*.55,2.3,.7],[80,-t*.55+3.4,.9,.7]].forEach(function(s){
     c.strokeStyle="rgba(56,150,255,.85)";c.lineWidth=Math.max(.8,s[3]*k);c.beginPath();c.arc(0,0,s[0]*k,s[1],s[1]+s[2]);c.stroke()});
   if(big){
     c.strokeStyle="rgba(56,150,255,.5)";c.lineWidth=1.2;
@@ -1893,7 +1931,7 @@ function drawOrb(c,x,y,size){
     c.fillStyle="rgba(150,200,255,.9)";for(i=0;i<3;i++){a=-t*.4+i*2.094;c.beginPath();c.arc(Math.cos(a)*94*k,Math.sin(a)*94*k,2.6*k,0,6.2832);c.fill()}
   }
   // 3D: 고리 조각, 도는 입자, 결정의 면
-  var segs=[], RINGS=[[t*.6,.5,1.42,3.4],[1.3,-t*.45,1.6,2]], N=big?80:40;
+  var segs=[], RINGS=big?[[t*.6,.5,1.42,1.1],[1.3,-t*.45,1.6,.7]]:[[t*.6,.5,1.42,3.4],[1.3,-t*.45,1.6,2]], N=big?80:40;
   RINGS.forEach(function(rg){
     var cr=Math.cos(rg[0]),sr=Math.sin(rg[0]),cq=Math.cos(rg[1]),sq=Math.sin(rg[1]),prev=null;
     for(j=0;j<=N;j++){
@@ -1910,11 +1948,14 @@ function drawOrb(c,x,y,size){
   function tri(f){c.beginPath();c.moveTo(f.A[0]*R,f.A[1]*R);c.lineTo(f.B[0]*R,f.B[1]*R);c.lineTo(f.C[0]*R,f.C[1]*R);c.closePath()}
   function pass(front){
     segs.forEach(function(s){if((s[0]>=0)!==front)return;var w=s[3]*k*(1+s[0]*.25);
-      c.strokeStyle="rgba(14,46,140,"+(front?.9:.35)+")";c.lineWidth=Math.max(1,w*2.2);c.beginPath();c.moveTo(s[1][0]*R,s[1][1]*R);c.lineTo(s[2][0]*R,s[2][1]*R);c.stroke();
-      c.strokeStyle="rgba(120,185,255,"+(front?.95:.3)+")";c.lineWidth=Math.max(.7,w);c.beginPath();c.moveTo(s[1][0]*R,s[1][1]*R);c.lineTo(s[2][0]*R,s[2][1]*R);c.stroke()});
+      c.strokeStyle="rgba(14,46,140,"+(front?.9:.35)+")";c.lineWidth=Math.max(big?.6:1,w*2.2);c.beginPath();c.moveTo(s[1][0]*R,s[1][1]*R);c.lineTo(s[2][0]*R,s[2][1]*R);c.stroke();
+      c.strokeStyle="rgba(120,185,255,"+(front?.95:.3)+")";c.lineWidth=Math.max(big?.4:.7,w);c.beginPath();c.moveTo(s[1][0]*R,s[1][1]*R);c.lineTo(s[2][0]*R,s[2][1]*R);c.stroke()});
     dots.forEach(function(p){if((p[2]>=0)!==front)return;c.fillStyle="rgba(170,210,255,"+(front?.95:.3)+")";c.beginPath();c.arc(p[0]*R,p[1]*R,Math.max(.6,1.5*k*(1+p[2]*.2)),0,6.2832);c.fill()});
   }
   pass(false);
+  if(big){   // 큰 코어: 속에서 플라스마가 일렁이는 유리 구슬처럼 한 점씩 계산해 그린다
+    var tex=orbTex(t,v,en);c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.drawImage(tex,-R*1.02,-R*1.02,R*2.04,R*2.04);
+  }else{
   faces.forEach(function(f){if(f.nz>=0)return;tri(f);c.fillStyle="rgba(14,46,150,.24)";c.fill();c.strokeStyle="rgba(56,150,255,.22)";c.lineWidth=Math.max(.5,.8*k);c.stroke()});
   // 속의 플라스마
   var rb=R*(.7+v*.12);g=c.createRadialGradient(0,0,rb*.05,0,0,rb*1.2);g.addColorStop(0,"rgba(255,255,255,.98)");g.addColorStop(.32,"rgba(130,190,255,"+(.8+en*.18)+")");g.addColorStop(1,"rgba(30,90,255,0)");
@@ -1923,18 +1964,19 @@ function drawOrb(c,x,y,size){
   c.closePath();c.fill();
   // 앞쪽 면: 빛을 받는 쪽은 밝게
   faces.forEach(function(f){if(f.nz<0)return;tri(f);c.fillStyle="rgba("+Math.round(26+120*f.sh)+","+Math.round(96+110*f.sh)+",255,"+(.12+.4*f.sh).toFixed(3)+")";c.fill();c.strokeStyle="rgba(170,212,255,"+(.45+.5*f.sh).toFixed(3)+")";c.lineWidth=Math.max(.6,1.3*k);c.stroke()});
+  }
   pass(true);
   if(big&&!still){
     var now=performance.now(), fl=Math.floor(now/50), ai;
     // 코어 겉의 잔털 같은 방전: 짧고 가는 빛줄기가 사방으로 일렁인다
     var hr=zrand(fl*19+7), hp=[], hi;
-    for(hi=0;hi<34;hi++){var ha=hr()*6.2832, hl=R*(.05+.3*hr()*hr())*(1+v*.8+pulse*.6), hb=ha+(hr()-.5)*.5;
-      hp.push({p:[{x:Math.cos(ha)*R*.98,y:Math.sin(ha)*R*.98},{x:Math.cos(ha+(hb-ha)*.5)*(R+hl*.55),y:Math.sin(ha+(hb-ha)*.5)*(R+hl*.55)},{x:Math.cos(hb)*(R+hl),y:Math.sin(hb)*(R+hl)}],w:.7*k,a:.25+.35*hr()})}
+    for(hi=0;hi<16;hi++){var ha=hr()*6.2832, hl=R*(.04+.18*hr()*hr())*(1+v*.8+pulse*.6), hb=ha+(hr()-.5)*.5;
+      hp.push({p:[{x:Math.cos(ha)*R*.98,y:Math.sin(ha)*R*.98},{x:Math.cos(ha+(hb-ha)*.5)*(R+hl*.55),y:Math.sin(ha+(hb-ha)*.5)*(R+hl*.55)},{x:Math.cos(hb)*(R+hl),y:Math.sin(hb)*(R+hl)}],w:.45*k,a:.2+.3*hr()})}
     strokeTree(c,hp);
     // 방전: 겉에서 가지를 치며 멀리 뻗는 번개, 그리고 가끔 솟는 플레어. 말할 때와 바쁠 때 더 잦다
     var bolts=ARCS.filter(function(A){return !A.f}).length;
-    if(ARCS.length<6&&Math.random()<.09+en*.08+v*.3+pulse*.5){
-      var flare=Math.random()<.22||bolts>=3, a0=Math.random()*6.2832;
+    if(ARCS.length<4&&Math.random()<.055+en*.07+v*.25+pulse*.4){
+      var flare=Math.random()<.22||bolts>=2, a0=Math.random()*6.2832;
       ARCS.push({f:flare,a:a0,d:.35+Math.random()*.6,r:flare?1.28+Math.random()*.3:.9+Math.random()*1.1,t:now,life:flare?700+Math.random()*700:260+Math.random()*340,s:Math.floor(Math.random()*9999)});
     }
     for(ai=ARCS.length-1;ai>=0;ai--){
@@ -1943,10 +1985,10 @@ function drawOrb(c,x,y,size){
       if(A.f){   // 플레어: 겉에서 솟았다가 휘어 다시 겉으로 떨어지는 고리
         n=14;var rise=Math.min(1,u*2.2), al=Math.sin(Math.PI*u)*.85;
         for(m=0;m<=n;m++){var w=m/n, ang=A.a+A.d*w, rr=R*(1.0+(A.r-1)*rise*Math.sin(Math.PI*w));pts.push({x:Math.cos(ang)*rr,y:Math.sin(ang)*rr})}
-        zap(c,pts,R*.035,fl*3+A.s,Math.max(1.2,1.8*k),al);
+        zap(c,pts,R*.03,fl*3+A.s,Math.max(.8,1*k),al);
       }else{     // 번개: 0.07초마다 모양이 바뀌며 꿈틀거린다. 자라났다가 스러진다
         var tp=[], grow=Math.min(1,u*3.5), al2=Math.pow(1-u,.5)*(.75+.25*Math.sin(now*.08+A.s));
-        tree(Math.cos(A.a)*R*.97,Math.sin(A.a)*R*.97,A.a+(A.s%7-3)*.06,R*A.r*grow,Math.max(1.3,2.1*k),al2,zrand(A.s*31+Math.floor(now/70)),0,tp);
+        tree(Math.cos(A.a)*R*.97,Math.sin(A.a)*R*.97,A.a+(A.s%7-3)*.06,R*A.r*grow,Math.max(.8,1.05*k),al2,zrand(A.s*31+Math.floor(now/70)),0,tp);
         strokeTree(c,tp);
       }
     }
