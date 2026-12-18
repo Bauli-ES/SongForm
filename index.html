@@ -491,7 +491,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-25";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-26";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1803,7 +1803,7 @@ function makeRim(path,id){
   // Bake once. Feather only outside the wet metal so small beads survive.
   src.forEach(function(p,i){
     g.save();g.beginPath();g.rect(i,0,1,96);g.clip();g.translate(i+.5,48);
-    g.rotate(-p[3]);g.drawImage(crystal,-p[0],-p[1]);g.restore();
+    g.rotate(-p[3]);g.drawImage(crystal,p[0]-50,p[1]-50,100,100,-50,-50,100,100);g.restore();
   });
   var pixels=g.getImageData(0,0,1080,96),data=pixels.data;
   for(var j=0;j<96;j++)for(i=0;i<1080;i++){
@@ -1869,7 +1869,7 @@ function ringScene(c,t,level,time){
       c.save();c.globalCompositeOperation="source-over";
       c.drawImage(crystal,568,1004,16,20,drop.x-8,drop.y+1740*age*age-10,16,20);c.restore();
     }else if(elapsed<1){
-      c.beginPath();c.ellipse(drop.x,floor,98*Math.sqrt(elapsed),12*Math.sqrt(elapsed),0,2*pi);
+      c.beginPath();c.ellipse(drop.x,floor,98*Math.sqrt(elapsed),12*Math.sqrt(elapsed),0,0,2*pi);
       c.strokeStyle="rgba(118,206,255,"+(.52*(1-elapsed))+")";c.lineWidth=1.6;c.stroke();
     }
   });
