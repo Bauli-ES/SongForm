@@ -649,7 +649,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-39";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-40";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2374,7 +2374,7 @@ if(SOLO){
 }
 
 /* ---------- 구글 드라이브에 저장: 내 드라이브의 “송폼 콘티” 폴더에 자료를 두고 기기끼리 맞춘다 (홈페이지에서만) ---------- */
-var GD_CLIENT="";   // 구글에 등록하고 받은 클라이언트 ID. 비밀 값이 아니라 여기에 적어 둬도 된다
+var GD_CLIENT="394416218226-n7dbevk7sf2pv1q1bbc2u6n3mt2bdaab.apps.googleusercontent.com";   // 구글에 등록하고 받은 클라이언트 ID. 비밀 값이 아니라 여기에 적어 둬도 된다
 var GDK="sf-gd-v1", gd={cid:"",on:false,last:0,dirty:0,auto:true}, gdTok=null, gdTokUntil=0, gdClient=null, gdBusy=false, gdTimer=0, gdMute=false, GDF="송폼 콘티";
 try{var gj=JSON.parse(localStorage.getItem(GDK)||"null");if(gj)gd=gj}catch(e){}
 function gdSave(){try{localStorage.setItem(GDK,JSON.stringify(gd))}catch(e){}}
