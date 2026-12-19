@@ -665,7 +665,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-46";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-47";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2220,10 +2220,27 @@ function makeRim(path,id){
     var bead=clamp((data[at+1]-42)/68,0,1);
     data[at+3]=255*Math.max(clamp(1-edge/5,0,1),bead*clamp((21-edge)/10,0,1));
   }
-  g.putImageData(pixels,0,0);return strip;
+  g.putImageData(pixels,0,0);
+  return {strip:strip,widths:samples.map(function(s){return s[2]})};
+}
+// Keep projected width stationary as the wet surface travels around both halves.
+function spinningBand(i){
+  var band=document.createElement("canvas");band.width=2172;band.height=192;
+  var ctx=band.getContext("2d",{willReadFrequently:true}),widths=[];
+  for(var side=0;side<2;side++){
+    var half=makeRim(rimPaths[i*2+side],i*2+side);
+    for(var x=0;x<1080;x++){
+      var w=half.widths[x],height=96*40/w;
+      ctx.drawImage(half.strip,x,0,1,96,side*1080+x,96-height/2,1,height);
+      widths.push(w/40);
+    }
+  }
+  // Extra segment for sampling across the seam.
+  ctx.drawImage(band,0,0,12,192,2160,0,12,192);
+  return {texture:band,widths:widths};
 }
 function ringScene(c,t,level,time){
-  if(!rimMaps)rimMaps=rimPaths.map(makeRim);
+  if(!rimMaps)rimMaps=[0,1,2].map(spinningBand);
   var pi=Math.PI,bob=15*Math.sin(t*1.45),cx=627+drift*22,cy=539+bob;
   // Orthographic camera. Each circular band has an independent moving
   // normal. Its near side is rendered after the gem, inside to outside.
@@ -2238,12 +2255,15 @@ function ringScene(c,t,level,time){
     return [cx+r*k*(ca*h-sa*a[2]*v),cy+r*k*(sa*h+ca*a[2]*v),k];
   }
   function surface(id){
-    var i=id>>1,map=rimMaps[id],start=(id%2)*pi,n=90,p=vertex(i,start);
+    var i=id>>1,map=rimMaps[i],start=(id%2)*pi,n=90,p=vertex(i,start);
+    var base=(id%2)*1080,turn=(time/[10,-13,8][i])%1;
+    var offset=2160*(1-turn);
     for(var j=0;j<n;j++){
       var q=vertex(i,start+(j+1)*pi/n),dx=q[0]-p[0],dy=q[1]-p[1],length=Math.hypot(dx,dy);
-      var w=p[2]*.92;
+      var w=p[2]*.92*map.widths[base+j*12+6];
+      var sx=(base+j*12+offset)%2160;
       c.save();c.translate(p[0],p[1]);c.rotate(Math.atan2(dy,dx));
-      c.drawImage(map,j*12,0,12,96,-.8,-48*w,length+1.6,96*w);c.restore();
+      c.drawImage(map.texture,sx,0,12,192,-.8,-96*w,length+1.6,192*w);c.restore();
       p=q;
     }
     c.save();c.globalCompositeOperation="lighter";
