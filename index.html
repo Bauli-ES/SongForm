@@ -649,7 +649,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-38";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-39";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1774,6 +1774,10 @@ function snapshot(){
 }
 /* 서랍 열기처럼 뻔한 말은 바로 처리한다 */
 function quickCmd(t){
+  // Korean recognition can split syllables or transcribe 대 as 데.
+  if(/^(?:작업[대데]|작업화면)(?:을|를|로|으로)?(?:좀)?(?:열어|열라|보여|띄워|켜|오픈|가줘|이동해|들어가)(?:달라|주세요|줘|줄래|줘요|주라|봐|줄수있어|해줘|해|라)?$/.test(t.replace(/[\s,.!?~]+/g,""))){
+    openView("work");return "작업대를 열었어요.";
+  }
   if(!/(열어|보여|켜|닫아|돌아가|꺼내|불러|가져)/.test(t))return null;
   var m=/보관함에서\s*(.+?)\s*(?:악보)?(?:을|를)?\s*(?:좀\s*)?(?:넣어|불러|가져|열어|꺼내)/.exec(t), r;
   if(m){r=findLib(m[1]);if(!r)return "보관함에 “"+m[1]+"”는 없어요.";return libInsert(r).then(function(){openView("work");return "보관함에서 “"+r.title+"”를 꺼내 작업대에 넣었어요."})}
@@ -1861,8 +1865,14 @@ $("btnUndo").addEventListener("click",function(){
 });
 function heardPhrase(text){
   text=String(text||"").trim();$("ask").value="";if(!text||talking)return;
-  var w=names().map(function(x){return x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}).join("|"), m=new RegExp("^[\\s,]*(?:헤이|해이|hey)?[\\s,]*(?:"+w+")[\\s,.!?~야아]*","i").exec(text), cmd=m?text.slice(m[0].length).trim():text;
-  if(m&&!cmd){wakeUp();answer("네, 말씀하세요.",JSON.stringify(state));return}
+  var w=names().map(function(x){return x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}).join("|");
+  if(names().some(function(n){return /^(자비스|jar?vis)$/i.test(n.replace(/\s/g,""))}))w+="|자\\s*비\\s*스|jar?vis";
+  var m=new RegExp("^[\\s,]*(?:(?:헤이|해이|hey)[\\s,.!?~]*(?:자\\s*비\\s*스|jar?vis|"+w+")|(?:"+w+"))[\\s,.!?~야아]*","i").exec(text);
+  var cmd=m?text.slice(m[0].length).trim():text;
+  if(m&&!cmd){
+    // Speaking here aborts recognition and drops the next final result.
+    wakeUp();$("heard").textContent="명령 대기 중";say("네, 말씀하세요.");return;
+  }
   if(m)wakeUp(true);
   if((state.needWake||state.autoListen)&&!m&&!called){$("heard").textContent="들은 말: “"+text+"” (“헤이 "+NAME()+"”로 불러 주세요)";return}
   called=false;clearTimeout(calledT);ask(cmd);
@@ -1870,10 +1880,10 @@ function heardPhrase(text){
 /* 이름을 부르면 깨어난다: 코어가 번쩍이고 짧은 소리가 나며, 다음 한 마디를 부탁으로 듣는다 */
 var calledT=0, quietMic=false, autoHint=false;
 function wakeUp(withCmd){
-  called=true;pulse=1;clearTimeout(calledT);calledT=setTimeout(function(){called=false;if(listening&&!busy)idleMode()},14000);
+  called=true;pulse=1;clearTimeout(calledT);calledT=setTimeout(function(){called=false;if(listening&&!busy){idleMode();$("heard").textContent="호출 대기 중";say("다시 불러 주세요.")}},14000);
   try{window.focus()}catch(e){}
   if(!withCmd)chime();
-  try{if(view==="home"){fire=null}}catch(e){}
+
 }
 function chime(){
   try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;var ac=chime.ac||(chime.ac=new AC()), t=ac.currentTime;
@@ -2000,7 +2010,7 @@ use("dictation").then(function(d){
   try{
     d.onPartial(function(p){vox.mic=1;if(listening){$("heard").textContent="듣는 중…";$("ask").value=(p&&p.text)||""}});
     d.onFinal(function(p){heardPhrase(p&&p.text)});
-    d.onState(function(s){listening=!!s&&s.state==="listening";b.classList.toggle("live",listening);b.textContent=listening?((state&&(state.needWake||state.autoListen))?"부르기 대기 · 멈추기":"듣는 중 · 멈추기"):"듣기 시작";if(!listening)called=false;if(!busy)idleMode();
+    d.onState(function(s){listening=!!s&&s.state==="listening";b.classList.toggle("live",listening);b.textContent=listening?((state&&(state.needWake||state.autoListen))?"부르기 대기 · 멈추기":"듣는 중 · 멈추기"):"듣기 시작";if(!listening){called=false;clearTimeout(calledT)}if(!busy)idleMode();
       if(listening&&autoHint&&state){autoHint=false;say("“헤이 "+NAME()+"”라고 부르면 깨어나요.")}});
     (function wait(){if(!state){setTimeout(wait,300);return}if(SOLO)setTimeout(autoListen,700)})();
   }catch(e){}
