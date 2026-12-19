@@ -665,7 +665,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-48";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-49";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2186,7 +2186,7 @@ var rimPaths=[
  [[562,895,18],[510,873,22],[469,827,28],[437,768,37],[416,692,44],[407,614,45],[412,541,44],[426,465,44],[453,388,43],[488,321,39],[533,259,33],[577,218,26],[618,193,20],[661,183,16]],
  [[661,183,16],[702,194,21],[742,224,23],[776,275,25],[801,343,27],[815,411,27],[820,485,28],[814,562,28],[795,642,28],[764,718,26],[724,782,25],[680,834,24],[632,875,20],[594,890,18],[562,895,18]]
 ];
-var rimSkips=[[[378,452,1]],[[338,455,1],[590,760,1]],[[350,449,-1],[465,664,-1],[720,775,1]],[[442,525,1],[860,927,-1]],[],[[395,462,-1],[598,702,-1],[739,792,1]]];
+var rimSkips=[[[378,452,1]],[[338,455,1],[531,749,1]],[[350,449,-1],[465,664,-1],[720,775,1]],[[442,525,1],[860,927,-1]],[],[[395,462,-1],[598,702,-1],[739,792,1]]];
 var rimMaps,coreSky=$("coreSky");
 function makeRim(path,id){
   var strip=document.createElement("canvas");strip.width=1080;strip.height=96;
@@ -2203,18 +2203,12 @@ function makeRim(path,id){
     var u=i*last/1080,p=point(u),q=point(u+.001);
     samples.push([p[0],p[1],p[2],Math.atan2(q[1]-p[1],q[0]-p[0])]);
   }
-  var src=samples.slice();
-  rimSkips[id].forEach(function(range){
+  var gaps=rimSkips[id].map(function(range){
     var indices=samples.map(function(p,i){var z=p[id===5?1:0];return z>=range[0]&&z<=range[1]?i:-1}).filter(function(i){return i>=0});
-    if(!indices.length)return;
-    var start=indices[0],end=indices[indices.length-1];
-    for(var i=start;i<=end;i++){
-      var donor=range[2]>0?end+1+(end-i)%56:start-1-(i-start)%56;
-      src[i]=samples[clamp(donor,0,1079)];
-    }
+    return [Math.max(0,indices[0]-4),Math.min(1079,indices[indices.length-1]+4)];
   });
   // Bake once. Feather only outside the wet metal so small beads survive.
-  src.forEach(function(p,i){
+  samples.forEach(function(p,i){
     g.save();g.beginPath();g.rect(i,0,1,96);g.clip();g.translate(i+.5,48);
     g.rotate(-p[3]);g.drawImage(crystal,p[0]-50,p[1]-50,100,100,-50,-50,100,100);g.restore();
   });
@@ -2225,14 +2219,16 @@ function makeRim(path,id){
     data[at+3]=255*Math.max(clamp(1-edge/5,0,1),bead*clamp((21-edge)/10,0,1));
   }
   g.putImageData(pixels,0,0);
-  return {strip:strip,widths:samples.map(function(s){return s[2]})};
+  return {gaps:gaps,strip:strip,widths:samples.map(function(s){return s[2]})};
 }
 // Keep projected width stationary as the wet surface travels around both halves.
 function spinningBand(i){
   var band=document.createElement("canvas");band.width=2172;band.height=192;
   var ctx=band.getContext("2d",{willReadFrequently:true}),widths=[];
+  var gaps=[];
   for(var side=0;side<2;side++){
     var half=makeRim(rimPaths[i*2+side],i*2+side);
+    half.gaps.forEach(function(g){gaps.push([side*1080+g[0],side*1080+g[1]])});
     for(var x=0;x<1080;x++){
       var w=half.widths[x],height=96*40/w;
       ctx.drawImage(half.strip,x,0,1,96,side*1080+x,96-height/2,1,height);
@@ -2241,6 +2237,17 @@ function spinningBand(i){
   }
   // Feather mismatched exposure at the two joins in the photographic strip.
   var px=ctx.getImageData(0,0,2160,192),rgba=px.data;
+  // Interpolate in the normalized strip, without repeating cropped crossings.
+  gaps.forEach(function(g){
+    var l=g[0],r=g[1];
+    for(var y=0;y<192;y++)for(var x=l+1;x<r;x++){
+      var a=(x-l)/(r-l),row=y*2160,idx=(row+x)*4;
+      var inset=Math.min(20,x-l,r-x,l,2159-r);
+      for(var k=0;k<4;k++){
+        rgba[idx+k]=rgba[(row+l-inset)*4+k]*(1-a)+rgba[(row+r+inset)*4+k]*a;
+      }
+    }
+  });
   for(var y=0;y<192;y++)for(var seam=0;seam<2160;seam+=1080){
     for(var d=0;d<26;d++){
       var left=(2160*y+(seam+2159-d)%2160)*4,right=(2160*y+seam+d)*4;
