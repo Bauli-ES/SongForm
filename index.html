@@ -69,6 +69,7 @@ button:disabled{opacity:.4;cursor:default}
     <input class="field" id="docName" autocomplete="off">
     <button class="btn main" id="btnPdf" type="button">PDF 저장</button>
     <button class="btn" id="btnAi" type="button" hidden><i class="aidot" aria-hidden="true"></i><span id="aiLabel">AI 연결</span></button>
+    <button class="btn" id="btnGd" type="button" hidden><i class="aidot" aria-hidden="true"></i><span id="gdLabel">드라이브</span></button>
     <button class="btn" id="btnInstall" type="button" hidden>앱 설치</button>
   </div>
   <div class="clock" aria-label="현재 시각"><b id="clk">00:00:00</b><span id="clkD"></span></div>
@@ -460,8 +461,10 @@ body[data-view=home] #quick{display:none}
 #btnAi{display:inline-flex;align-items:center;gap:7px}#btnAi[hidden]{display:none}.aidot{width:8px;height:8px;border-radius:50%;background:#6b7fa8;flex:none}#btnAi.on .aidot{background:#5dffa0;box-shadow:0 0 8px #5dffa0}
 @media(max-width:700px){html,body{overflow-x:hidden;max-width:100%}.top .name{flex-wrap:wrap;width:100%;min-width:0}.top .name .field{flex:1 1 120px;min-width:0;width:auto}}
 #instBar{position:fixed;left:10px;right:10px;bottom:10px;z-index:9999;display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--cy);border-radius:10px;background:rgba(5,17,58,.97);box-shadow:0 6px 24px rgba(0,0,0,.6);font-size:13.5px}#instBar[hidden]{display:none}#instBar span{flex:1}
+#gdDlg{width:min(500px,94vw)}#gdDlg .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}#gdDlg .field{flex:1;min-width:0}#gdDlg details{margin:10px 0;border-top:1px solid var(--line);padding-top:10px}#gdDlg summary{cursor:pointer;font-size:13px;color:var(--dim)}#gdMsg{min-height:20px;color:#cfe8ff;font-size:13.5px}#gdMsg.bad{color:#ffb3b3}#gdMsg.ok{color:#9dffc4}
+#btnGd{display:inline-flex;align-items:center;gap:7px}#btnGd[hidden]{display:none}#btnGd.on .aidot{background:#5dffa0;box-shadow:0 0 8px #5dffa0}#btnGd.wait .aidot{background:#ffd27a}
 #instDlg{width:min(480px,94vw)}#instDlg .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}#instDlg .field{flex:1;min-width:0}#instDlg .eyebrow{display:block;margin-top:12px}
-#aiDlg,#teamDlg,#instDlg{background:var(--panel);color:var(--ink);border:1px solid var(--cy2);border-radius:6px;padding:18px 20px;max-height:92vh;overflow:auto}#aiDlg::backdrop,#teamDlg::backdrop,#instDlg::backdrop{background:rgba(1,4,14,.7)}#aiDlg h3,#teamDlg h3,#instDlg h3{margin:0 0 8px;font:700 18px/1.3 var(--f-b)}#aiDlg{width:min(520px,94vw)}#aiDlg .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}#aiDlg .field{flex:1;min-width:0}#aiDlg .eyebrow{display:block;margin-top:12px}
+#aiDlg,#teamDlg,#instDlg,#gdDlg{background:var(--panel);color:var(--ink);border:1px solid var(--cy2);border-radius:6px;padding:18px 20px;max-height:92vh;overflow:auto}#aiDlg::backdrop,#teamDlg::backdrop,#instDlg::backdrop,#gdDlg::backdrop{background:rgba(1,4,14,.7)}#aiDlg h3,#teamDlg h3,#instDlg h3,#gdDlg h3{margin:0 0 8px;font:700 18px/1.3 var(--f-b)}#aiDlg{width:min(520px,94vw)}#aiDlg .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}#aiDlg .field{flex:1;min-width:0}#aiDlg .eyebrow{display:block;margin-top:12px}
 .aiseg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:12px 0 4px}.aiseg button{flex:1;padding:9px 0;background:none;border:0;color:var(--dim);font-weight:700}.aiseg button+button{border-left:1px solid var(--line)}.aiseg button[aria-pressed=true]{background:rgba(60,150,255,.3);color:#fff}
 .aisteps{margin:8px 0 0;padding-left:20px;font-size:13.5px;line-height:1.6}#aiMsg{min-height:18px;margin:8px 0}#aiMsg.bad{color:#ffb3b3}#aiMsg.ok{color:#9dffc4}
 /* 설정: 구역마다 카드 하나, 줄마다 왼쪽은 이름 · 오른쪽은 조절 */
@@ -553,6 +556,19 @@ body[data-view=home] #quick{display:none}
   <div class="row"><button class="btn main" type="button" id="instNow" hidden>지금 설치</button><button class="btn" type="button" id="instShare">주소 공유</button><button class="btn ghost" type="button" id="instNo">닫기</button></div>
 </dialog>
 <div id="instBar" hidden><span>이 페이지를 앱처럼 설치할 수 있어요.</span><button class="btn main" type="button" id="instBarGo">설치 방법</button><button class="btn ghost" type="button" id="instBarX" aria-label="닫기">✕</button></div>
+<dialog id="gdDlg" aria-labelledby="gdTitle">
+  <h3 id="gdTitle">구글 드라이브에 저장</h3>
+  <p class="hint">내 구글 드라이브에 “송폼 콘티” 폴더를 만들어 콘티, 서재, 보관함 악보, 팀원 목록, 설정을 넣어 둬요. 다른 기기에서 같은 구글 계정으로 연결하면 그대로 이어서 쓸 수 있어요. 이 앱은 자기가 만든 그 폴더의 파일만 볼 수 있어요.</p>
+  <p class="hint" id="gdMsg" role="status"></p>
+  <div class="row"><button class="btn main" type="button" id="gdConnect">Google로 연결</button><button class="btn" type="button" id="gdSync" hidden>지금 맞추기</button></div>
+  <div class="row" id="gdMore" hidden><button class="btn ghost" type="button" id="gdPush">이 기기 것을 드라이브에 올리기</button><button class="btn ghost" type="button" id="gdPull">드라이브 것을 이 기기로 가져오기</button></div>
+  <label class="chk" for="gdAuto" id="gdAutoRow" hidden><input type="checkbox" id="gdAuto"> 바뀔 때마다 알아서 올리기</label>
+  <details id="gdSetup"><summary>처음 한 번: 구글 등록 값 넣기</summary>
+    <p class="hint">구글 로그인을 쓰려면 이 앱을 구글에 등록하고 받은 “클라이언트 ID”가 필요해요. 앱을 만든 사람이 한 번만 넣으면 돼요.</p>
+    <div class="row"><input class="field" id="gdCid" autocomplete="off" spellcheck="false" placeholder="…apps.googleusercontent.com"><button class="btn" type="button" id="gdCidSave">저장</button></div>
+  </details>
+  <div class="row"><button class="btn ghost" type="button" id="gdOff" hidden>연결 끊기</button><button class="btn ghost" type="button" id="gdNo">닫기</button></div>
+</dialog>
 <dialog id="aiDlg" aria-labelledby="aiTitle">
   <h3 id="aiTitle">AI 연결</h3>
   <p class="hint">쓰고 있는 AI의 키를 한 번 넣어 두면, 이 홈페이지에서도 비서가 말을 알아듣고 대답해요. 공지 글 다듬기와 코드 읽기 검토도 함께 켜져요. 연결하지 않아도 버튼과 정해진 말로는 지금처럼 쓸 수 있어요.</p>
@@ -633,7 +649,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-37";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-38";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -676,7 +692,7 @@ function log(m){
 }
 
 /* ---------- 저장 (이 브라우저 안): 글은 localStorage, 악보 그림과 보관함은 IndexedDB ---------- */
-function persist(){try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}}
+function persist(){try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}gdTouch()}
 var dbP=new Promise(function(res){try{
   var r=indexedDB.open("sf-conti",2);
   r.onupgradeneeded=function(){var db=r.result;if(!db.objectStoreNames.contains("img"))db.createObjectStore("img");if(!db.objectStoreNames.contains("lib"))db.createObjectStore("lib")};
@@ -1272,7 +1288,8 @@ $("btnAdd").addEventListener("click",function(){var s=newSong({});touch();log("�
 
 /* ---------- 보관함: 올린 악보를 구간과 함께 남겨 두고 다시 꺼낸다 ---------- */
 var lib=[], libTimer=0, libChain=Promise.resolve(), libUrl={};
-function libPut(rec){return idb("lib","readwrite",function(st){return st.put(rec,rec.id)})}
+var libSig={};
+function libPut(rec){var j=JSON.stringify(rec);if(libSig[rec.id]===j)return Promise.resolve();libSig[rec.id]=j;gdTouch();return idb("lib","readwrite",function(st){return st.put(rec,rec.id)})}
 function libSync(s){
   var L=live(s);if(!L.length||s.noLib)return Promise.resolve();
   var rec=lib.filter(function(r){return r.id===s.libId})[0], fresh=!rec, sig=L.map(function(r){return r.id}).join(","), p=Promise.resolve();
@@ -1309,7 +1326,7 @@ function libInsert(rec){
     rec.src=list.map(function(r){return r.id}).join(",");libPut(rec);state.pw={};touch();log("보관함에서 꺼냄 · "+rec.title);
   });
 }
-function libDelete(rec){
+function libDelete(rec){gdTouch();
   rec.images.forEach(function(o){idb("img","readwrite",function(st){return st.delete(o.id)});if(o.orig)idb("img","readwrite",function(st){return st.delete(o.orig)});if(libUrl[o.id]){URL.revokeObjectURL(libUrl[o.id]);delete libUrl[o.id]}});
   idb("lib","readwrite",function(st){return st.delete(rec.id)});lib=lib.filter(function(r){return r!==rec});
   state.songs.forEach(function(s){if(s.libId===rec.id){s.libId=null;s.noLib=true}});persist();buildSongs();log("보관함에서 삭제 · "+rec.title);libChanged();
@@ -1434,7 +1451,7 @@ $("optCHead").addEventListener("change",function(e){state.cHead=e.target.checked
 /* ---------- 서재: 저장한 콘티가 날짜순으로 쌓인다 ---------- */
 var SHELF="sf-shelf-v1", shelf=[];
 try{shelf=JSON.parse(localStorage.getItem(SHELF))||[]}catch(e){shelf=[]}
-function shelfPersist(){try{localStorage.setItem(SHELF,JSON.stringify(shelf))}catch(e){toast("서재를 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.")}}
+function shelfPersist(){gdTouch();try{localStorage.setItem(SHELF,JSON.stringify(shelf))}catch(e){toast("서재를 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.")}}
 function shelfSave(){
   if(!state.songs.some(function(s){return (s.title||"").trim()})){toast("제목을 적은 곡이 없어서 저장할 콘티가 없어요.");return}
   var e={id:uid(),date:state.date||"",svc:state.svc||"",leader:state.leader||"",note:state.note||"",sermon:state.sermon||"",saved:Date.now(),text:noticeText(),
@@ -2346,6 +2363,139 @@ if(SOLO){
   }catch(e){}
 }
 
+/* ---------- 구글 드라이브에 저장: 내 드라이브의 “송폼 콘티” 폴더에 자료를 두고 기기끼리 맞춘다 (홈페이지에서만) ---------- */
+var GD_CLIENT="";   // 구글에 등록하고 받은 클라이언트 ID. 비밀 값이 아니라 여기에 적어 둬도 된다
+var GDK="sf-gd-v1", gd={cid:"",on:false,last:0,dirty:0,auto:true}, gdTok=null, gdTokUntil=0, gdClient=null, gdBusy=false, gdTimer=0, gdMute=false, GDF="송폼 콘티";
+try{var gj=JSON.parse(localStorage.getItem(GDK)||"null");if(gj)gd=gj}catch(e){}
+function gdSave(){try{localStorage.setItem(GDK,JSON.stringify(gd))}catch(e){}}
+function gdTouch(){if(!SOLO||gdMute||!gd.on)return;gd.dirty=Date.now();gdSave();gdPaint();if(gd.auto&&gdTok&&Date.now()<gdTokUntil){clearTimeout(gdTimer);gdTimer=setTimeout(function(){gdRun("auto")},20000)}}
+function gdCid(){return GD_CLIENT||gd.cid||""}
+function gdPaint(){
+  if(!SOLO)return;var live2=!!(gdTok&&Date.now()<gdTokUntil);
+  $("btnGd").hidden=false;$("btnGd").classList.toggle("on",gd.on&&live2&&!gd.dirty);$("btnGd").classList.toggle("wait",gd.on&&(!live2||!!gd.dirty));
+  $("gdLabel").textContent=!gd.on?"드라이브":!live2?"드라이브 · 눌러서 맞추기":gd.dirty?"드라이브 · 올릴 것 있음":"드라이브 · 맞춰짐";
+}
+function gdSay(t,c){$("gdMsg").textContent=t;$("gdMsg").className="hint "+(c||"")}
+function gdDraw(){
+  var has=!!gdCid(), live2=!!(gdTok&&Date.now()<gdTokUntil);
+  $("gdConnect").hidden=gd.on&&live2;$("gdConnect").textContent=gd.on?"다시 연결":"Google로 연결";$("gdConnect").disabled=!has;
+  $("gdSync").hidden=!(gd.on&&live2);$("gdMore").hidden=!(gd.on&&live2);$("gdAutoRow").hidden=!gd.on;$("gdAuto").checked=!!gd.auto;$("gdOff").hidden=!gd.on;
+  $("gdSetup").hidden=!!GD_CLIENT;$("gdSetup").open=!has;$("gdCid").value=gd.cid||"";
+  if(!has)gdSay("아직 구글 등록 값이 없어요. 아래 “처음 한 번”에 클라이언트 ID를 넣어 주세요.","bad");
+  else if(!gd.on)gdSay("연결하면 이 기기의 자료를 드라이브와 맞춰요.");
+  else if(!live2)gdSay("연결해 둔 드라이브가 있어요. “다시 연결”을 누르면 맞추기 시작해요. (한 시간쯤 지나면 다시 눌러야 해요)");
+  else gdSay(gd.dirty?"이 기기에 아직 올리지 않은 바뀐 내용이 있어요.":"드라이브와 맞춰져 있어요."+(gd.last?" 마지막: "+new Date(gd.last).toLocaleString("ko-KR"):""),gd.dirty?"":"ok");
+}
+function gdToken(){   // 구글 로그인 창을 띄워 드라이브 열쇠(한 시간짜리)를 받는다. 누른 직후에만 불러야 창이 막히지 않는다
+  if(gdTok&&Date.now()<gdTokUntil-60000)return Promise.resolve(gdTok);
+  return (window.google&&google.accounts&&google.accounts.oauth2?Promise.resolve():loadScript("https://accounts.google.com/gsi/client")).then(function(){
+    return new Promise(function(res,rej){
+      gdClient=google.accounts.oauth2.initTokenClient({client_id:gdCid(),scope:"https://www.googleapis.com/auth/drive.file",
+        callback:function(r){if(r&&r.access_token){gdTok=r.access_token;gdTokUntil=Date.now()+(Number(r.expires_in)||3600)*1000;res(gdTok)}else rej(new Error("login"))},
+        error_callback:function(){rej(new Error("login"))}});
+      gdClient.requestAccessToken({prompt:gd.on?"":"consent"});
+    });
+  },function(){throw new Error("net")});
+}
+function gdApi(url,opt){
+  opt=opt||{};opt.headers=Object.assign({Authorization:"Bearer "+gdTok},opt.headers||{});
+  return fetch(url,opt).then(function(r){if(r.status===401){gdTok=null;throw new Error("login")}if(!r.ok)throw new Error("drive "+r.status);return r},function(){throw new Error("net")});
+}
+function gdJson(url,opt){return gdApi(url,opt).then(function(r){return r.json()})}
+function gdFolder(){
+  var q=encodeURIComponent("name='"+GDF+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+  return gdJson("https://www.googleapis.com/drive/v3/files?q="+q+"&fields=files(id,name)&pageSize=10").then(function(j){
+    if(j.files&&j.files[0])return j.files[0].id;
+    return gdJson("https://www.googleapis.com/drive/v3/files",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:GDF,mimeType:"application/vnd.google-apps.folder"})}).then(function(f){return f.id});
+  });
+}
+function gdList(fid){
+  var out={}, q=encodeURIComponent("'"+fid+"' in parents and trashed=false");
+  var page=function(tok){return gdJson("https://www.googleapis.com/drive/v3/files?q="+q+"&fields=nextPageToken,files(id,name)&pageSize=1000"+(tok?"&pageToken="+encodeURIComponent(tok):"")).then(function(j){(j.files||[]).forEach(function(f){out[f.name]=f.id});return j.nextPageToken?page(j.nextPageToken):out})};
+  return page("");
+}
+function gdUpload(fid,name,blob,existing){
+  if(existing)return gdApi("https://www.googleapis.com/upload/drive/v3/files/"+existing+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":blob.type||"application/octet-stream"},body:blob});
+  var fd=new FormData();fd.append("metadata",new Blob([JSON.stringify({name:name,parents:[fid]})],{type:"application/json"}));fd.append("file",blob);
+  return gdApi("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",body:fd});
+}
+function gdBlobIds(st,lb){var ids={};(st.songs||[]).forEach(function(s){(s.images||[]).forEach(function(r){ids[r.id]=1;if(r.orig)ids[r.orig]=1})});(lb||[]).forEach(function(r){(r.images||[]).forEach(function(o){ids[o.id]=1;if(o.orig)ids[o.orig]=1})});return Object.keys(ids)}
+function gdPushAll(fid,files,note){
+  var data={v:1,savedAt:Date.now(),state:state,shelf:shelf,lib:lib}, ids=gdBlobIds(state,lib).filter(function(id){return !files["img-"+id]}), n=0;
+  return ids.reduce(function(p,id){return p.then(function(){return idb("img","readonly",function(st){return st.get(id)})}).then(function(b){n++;if(note)note("악보 그림을 올리는 중… "+n+" / "+ids.length);return b?gdUpload(fid,"img-"+id,b):null})},Promise.resolve()).then(function(){
+    return gdUpload(fid,"data.json",new Blob([JSON.stringify(data)],{type:"application/json"}),files["data.json"]);
+  }).then(function(){gd.last=data.savedAt;gd.dirty=0;gd.on=true;gdSave();return ids.length});
+}
+function gdPullAll(files,data,note){
+  var ids=gdBlobIds(data.state||{},data.lib||[]), n=0, miss=0;
+  return ids.reduce(function(p,id){return p.then(function(){return idb("img","readonly",function(st){return st.get(id)})}).then(function(b){
+      if(b)return;if(!files["img-"+id]){miss++;return}
+      n++;if(note)note("악보 그림을 가져오는 중… "+n);
+      return gdApi("https://www.googleapis.com/drive/v3/files/"+files["img-"+id]+"?alt=media").then(function(r){return r.blob()}).then(function(bl){return idb("img","readwrite",function(st){return st.put(bl,id)})});
+    })},Promise.resolve()).then(function(){return idb("lib","readwrite",function(st){return st.clear()})}).then(function(){
+    return (data.lib||[]).reduce(function(p,r){return p.then(function(){return idb("lib","readwrite",function(st){return st.put(r,r.id)})})},Promise.resolve());
+  }).then(function(){
+    gdMute=true;
+    try{localStorage.setItem(LS,JSON.stringify(data.state));localStorage.setItem(SHELF,JSON.stringify(data.shelf||[]))}catch(e){}
+    gd.last=data.savedAt||Date.now();gd.dirty=0;gd.on=true;gdSave();
+    return {n:n,miss:miss};
+  });
+}
+/* 맞추기: 드라이브가 더 새것이면 가져오고, 이 기기가 더 새것이면 올린다. 둘 다 바뀌었으면 묻는다 */
+function gdRun(mode){
+  if(gdBusy||!gdCid())return Promise.resolve();
+  gdBusy=true;var quiet=mode==="auto", note=function(t){if(!quiet)gdSay(t)}, fid, files;
+  note("드라이브를 확인하고 있어요…");
+  return (quiet?Promise.resolve(gdTok):gdToken()).then(function(){return gdFolder()}).then(function(f){fid=f;return gdList(fid)}).then(function(fl){
+    files=fl;
+    return files["data.json"]?gdJson("https://www.googleapis.com/drive/v3/files/"+files["data.json"]+"?alt=media"):null;
+  }).then(function(remote){
+    var newer=remote&&remote.savedAt>(gd.last||0), first=!gd.on;
+    if(mode==="push"||(!remote))return gdPushAll(fid,files,note).then(function(k){return "push"});
+    if(mode==="pull")return gdPullAll(files,remote,note).then(function(){return "pull"});
+    if(first){   // 처음 연결: 드라이브에 이미 자료가 있으면 어느 쪽을 쓸지 묻는다
+      var mine=state.songs.some(function(s){return s.title||s.images.length})||shelf.length||lib.length;
+      if(!mine||window.confirm("드라이브에 이미 저장해 둔 자료가 있어요.\n\n확인: 드라이브 것을 이 기기로 가져오기\n취소: 이 기기 것을 드라이브에 올리기 (드라이브 것이 바뀌어요)"))return gdPullAll(files,remote,note).then(function(){return "pull"});
+      return gdPushAll(fid,files,note).then(function(){return "push"});
+    }
+    if(newer&&gd.dirty){
+      if(quiet)return "ask";
+      if(window.confirm("다른 기기에서 올린 내용이 드라이브에 있고, 이 기기에도 바뀐 내용이 있어요.\n\n확인: 드라이브 것을 가져오기 (이 기기에서 바꾼 것은 사라져요)\n취소: 이 기기 것을 올리기 (드라이브 것이 바뀌어요)"))return gdPullAll(files,remote,note).then(function(){return "pull"});
+      return gdPushAll(fid,files,note).then(function(){return "push"});
+    }
+    if(newer)return gdPullAll(files,remote,note).then(function(){return "pull"});
+    if(gd.dirty||!gd.last)return gdPushAll(fid,files,note).then(function(){return "push"});
+    gd.on=true;gdSave();return "same";
+  }).then(function(what){
+    gdBusy=false;gdPaint();
+    if(what==="pull"){gdSay("드라이브에서 가져왔어요. 화면을 새로 고쳐요…","ok");setTimeout(function(){location.reload()},700);return}
+    if(what==="ask"){gdPaint();toast("드라이브에 다른 기기의 새 내용이 있어요. 오른쪽 위 “드라이브”를 눌러 맞춰 주세요.");return}
+    if(!quiet){gdDraw();gdSay(what==="push"?"드라이브에 올렸어요.":"드라이브와 이미 같아요.","ok")}
+    if(what==="push")log("드라이브에 올림");
+  },function(e){
+    gdBusy=false;gdPaint();if(quiet)return;gdDraw();
+    var m=String(e&&e.message||"");
+    gdSay(m==="login"?"구글 로그인을 마치지 못했어요. 다시 눌러 주세요. 창이 안 뜨면 팝업 차단을 풀어 주세요.":m==="net"?"인터넷 연결을 확인하고 다시 눌러 주세요.":"드라이브와 맞추지 못했어요 ("+m+"). 잠시 뒤에 다시 눌러 주세요.","bad");
+  });
+}
+if(SOLO){
+  gdPaint();
+  $("btnGd").addEventListener("click",function(){gdDraw();$("gdDlg").showModal();if(gdCid()&&!(window.google&&google.accounts))loadScript("https://accounts.google.com/gsi/client").then(null,function(){});if(gd.on&&gdCid()&&!(gdTok&&Date.now()<gdTokUntil))gdRun("sync")});
+  $("gdNo").addEventListener("click",function(){$("gdDlg").close()});
+  $("gdConnect").addEventListener("click",function(){gdRun("sync")});
+  $("gdSync").addEventListener("click",function(){gdRun("sync")});
+  $("gdPush").addEventListener("click",function(){if(window.confirm("이 기기의 자료로 드라이브를 바꿀까요?"))gdRun("push")});
+  $("gdPull").addEventListener("click",function(){if(window.confirm("드라이브의 자료로 이 기기를 바꿀까요? 이 기기에서만 바꾼 내용은 사라져요."))gdRun("pull")});
+  $("gdAuto").addEventListener("change",function(e){gd.auto=e.target.checked;gdSave()});
+  $("gdCidSave").addEventListener("click",function(){var v=$("gdCid").value.trim();if(v&&!/\.apps\.googleusercontent\.com$/.test(v)){gdSay("클라이언트 ID는 “.apps.googleusercontent.com”으로 끝나요. 다시 확인해 주세요.","bad");return}gd.cid=v;gdSave();gdDraw()});
+  $("gdOff").addEventListener("click",function(){
+    if(!window.confirm("드라이브 연결을 끊을까요? 드라이브와 이 기기의 자료는 둘 다 그대로 남아요."))return;
+    try{if(gdTok&&window.google)google.accounts.oauth2.revoke(gdTok,function(){})}catch(e){}
+    gdTok=null;gd.on=false;gd.dirty=0;gdSave();gdPaint();gdDraw();gdSay("연결을 끊었어요.","ok");
+  });
+  document.addEventListener("visibilitychange",function(){if(!document.hidden&&gd.on&&gd.auto&&gdTok&&Date.now()<gdTokUntil)gdRun("auto")});
+}
+
 /* ---------- 시작 ---------- */
 function start(d){
   var saved=null;try{saved=JSON.parse(localStorage.getItem(LS))}catch(e){}
@@ -2356,7 +2506,7 @@ function start(d){
   Promise.all(ids.map(function(id){return idb("img","readonly",function(st){return st.get(id)}).then(function(b){return b?loadImg(b):null}).then(function(im){if(im)imgs[id]=im})})).then(function(){
     state.songs.forEach(function(s){s.images=live(s)});buildSongs();render();
     return idb("lib","readonly",function(st){return st.getAll()});
-  }).then(function(all){lib=(all||[]).sort(function(a,b){return (b.saved||0)-(a.saved||0)});libChanged();libSchedule()});
+  }).then(function(all){lib=(all||[]).sort(function(a,b){return (b.saved||0)-(a.saved||0)});lib.forEach(function(r){libSig[r.id]=JSON.stringify(r)});libChanged();libSchedule()});
   if(document.fonts&&document.fonts.load)Promise.all([document.fonts.load('400 30px "Noto Sans KR"',"송폼"),document.fonts.load('700 30px "Noto Sans KR"',"송폼")]).then(render,function(){});
   try{window.claude.hot.snapshot(function(){return state})}catch(e){}
   if(still){
