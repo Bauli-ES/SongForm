@@ -55,6 +55,17 @@ button:disabled{opacity:.4;cursor:default}
 .tabs button[aria-current=true]{color:var(--cy);border-color:var(--cy2);background:rgba(56,150,255,.08)}
 .name{display:flex;align-items:center;gap:8px;margin-left:auto}
 .name input{width:170px}
+@media(min-width:901px){
+  body[data-view="home"] .top{position:relative;padding-right:142px;min-height:63px}
+  body[data-view="home"] .top .clock{position:absolute;right:16px;top:8px}
+  body[data-view="home"] .name{flex-wrap:wrap}
+}
+@media(min-width:901px) and (max-width:1550px){
+  body[data-view="home"] .top{gap:8px}
+  body[data-view="home"] .tabs button{padding-inline:6px}
+  body[data-view="home"] .name .btn{padding-inline:8px}
+  body[data-view="home"] .name input{width:clamp(94px,calc(100vw - 1250px),170px)}
+}
 .clock{text-align:right;font-family:var(--f-d);min-width:112px}
 .clock b{display:block;font-size:24px;line-height:1;font-weight:700;color:var(--cy);font-variant-numeric:tabular-nums;letter-spacing:.06em;text-shadow:0 0 12px rgba(56,150,255,.55)}
 .clock span{font-size:11px;letter-spacing:.16em;color:var(--dim)}
@@ -649,7 +660,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-40";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-41";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
