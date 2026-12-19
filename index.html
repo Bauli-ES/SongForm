@@ -55,11 +55,7 @@ button:disabled{opacity:.4;cursor:default}
 .tabs button[aria-current=true]{color:var(--cy);border-color:var(--cy2);background:rgba(56,150,255,.08)}
 .name{display:flex;align-items:center;gap:8px;margin-left:auto}
 .name input{width:170px}
-@media(min-width:901px){
-  body[data-view="home"] .top{position:relative;padding-right:142px;min-height:63px}
-  body[data-view="home"] .top .clock{position:absolute;right:16px;top:8px}
-  body[data-view="home"] .name{flex-wrap:wrap}
-}
+
 @media(min-width:901px) and (max-width:1550px){
   body[data-view="home"] .top{gap:8px}
   body[data-view="home"] .tabs button{padding-inline:6px}
@@ -79,11 +75,15 @@ button:disabled{opacity:.4;cursor:default}
     <label class="eyebrow" for="docName">파일 이름</label>
     <input class="field" id="docName" autocomplete="off">
     <button class="btn main" id="btnPdf" type="button">PDF 저장</button>
-    <button class="btn" id="btnAi" type="button" hidden><i class="aidot" aria-hidden="true"></i><span id="aiLabel">AI 연결</span></button>
-    <button class="btn" id="btnGd" type="button" hidden><i class="aidot" aria-hidden="true"></i><span id="gdLabel">드라이브</span></button>
-    <button class="btn" id="btnInstall" type="button" hidden>앱 설치</button>
+    <div class="lwrap">
+      <button class="btn" id="btnLink" type="button" aria-haspopup="true" aria-expanded="false" hidden><i class="aidot" aria-hidden="true"></i>연결 <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5l3.5 3.5 3.5-3.5"/></svg></button>
+      <div class="lmenu" id="linkMenu" hidden>
+        <button class="btn" id="btnAi" type="button" hidden><i class="aidot" aria-hidden="true"></i><span id="aiLabel">AI 연결</span></button>
+        <button class="btn" id="btnGd" type="button" hidden><i class="aidot" aria-hidden="true"></i><span id="gdLabel">드라이브</span></button>
+        <button class="btn" id="btnInstall" type="button" hidden>앱 설치</button>
+      </div>
+    </div>
   </div>
-  <div class="clock" aria-label="현재 시각"><b id="clk">00:00:00</b><span id="clkD"></span></div>
 </header>
 
 <style>
@@ -120,6 +120,11 @@ button:disabled{opacity:.4;cursor:default}
 .sat:hover{color:var(--cy)}
 .hcenter{display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-height:0}
 .hstrip{display:flex;gap:26px;padding:6px 22px;border:1px solid rgba(90,170,255,.5);border-top:0;background:rgba(5,17,58,.4);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,14px 100%)}
+.hstrip.hclock{padding:8px 34px 9px}.hstrip.hclock b{font-size:30px;letter-spacing:.08em;color:#eaf6ff}.hstrip.hclock span{display:block;margin-top:3px;font-size:11.5px;letter-spacing:.2em}
+.lwrap{position:relative}#btnLink{display:inline-flex;align-items:center;gap:7px}#btnLink[hidden]{display:none}#btnLink svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}#btnLink[aria-expanded=true] svg{transform:rotate(180deg)}
+#btnLink.on .aidot{background:#5dffa0;box-shadow:0 0 8px #5dffa0}#btnLink.wait .aidot{background:#ffd27a;box-shadow:0 0 8px #ffd27a}
+.lmenu{position:absolute;right:0;top:calc(100% + 8px);z-index:70;display:flex;flex-direction:column;gap:6px;padding:8px;min-width:230px;border:1px solid var(--cy2);border-radius:8px;background:rgba(4,12,34,.98);box-shadow:0 12px 34px rgba(0,0,0,.65)}.lmenu[hidden]{display:none}
+.lmenu .btn{width:100%;justify-content:flex-start;text-align:left}
 .hstrip div{font:600 11px/1.2 var(--f-d);letter-spacing:.16em;color:#a4bfea;text-align:center}
 .hstrip b{display:block;font-size:20px;letter-spacing:.04em;color:#eef8ff;text-shadow:0 0 10px rgba(56,150,255,.8);font-variant-numeric:tabular-nums}
 .hbot{display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
@@ -147,7 +152,7 @@ button:disabled{opacity:.4;cursor:default}
         <article class="hp" data-go="conti" tabindex="0" role="button" aria-label="콘티와 유튜브 링크 열기"><h3>콘티 · 유튜브 링크 <small id="hContiN"></small></h3><ul id="hConti"></ul></article>
       </div>
       <div class="hcenter" id="hCenter">
-        <div class="hstrip" id="hStrip"><div><b id="hsSongs">0</b>곡</div><div><b id="hsPages">0</b><span id="hsPaper">A3 장</span></div><div><b id="hsLib">0</b>보관함</div></div>
+        <div class="hstrip hclock" id="hStrip" aria-label="현재 시각"><div><b id="clk">00:00:00</b><span id="clkD"></span></div><i hidden style="display:none"><b id="hsSongs"></b><b id="hsPages"></b><u id="hsPaper"></u><b id="hsLib"></b></i></div>
         <div class="hbot" id="hBot">
           <div id="coreName"></div>
           <button id="motionMode" type="button" hidden style="pointer-events:auto;background:#071a32;color:white;border:1px solid #559bd0;padding:4px 12px">코어 움직임 켜기</button>
@@ -660,7 +665,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-43";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-44";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2481,6 +2486,23 @@ if(SOLO){
   });
   document.addEventListener("visibilitychange",function(){if(!document.hidden&&gd.on&&gd.auto&&gdTok&&Date.now()<gdTokUntil)gdRun("auto")});
 }
+
+/* 오른쪽 위 “연결” 묶음: AI 연결 · 드라이브 · 앱 설치를 한 버튼 아래에 모은다 */
+(function(){
+  var b=$("btnLink"), m=$("linkMenu"), kids=[$("btnAi"),$("btnGd"),$("btnInstall")];
+  function sum(){
+    var any=kids.some(function(k){return !k.hidden});b.hidden=!any;if(!any)m.hidden=true;
+    b.classList.toggle("wait",$("btnGd").classList.contains("wait"));
+    b.classList.toggle("on",!b.classList.contains("wait")&&($("btnAi").classList.contains("on")||$("btnGd").classList.contains("on")));
+  }
+  function show(on){m.hidden=!on;b.setAttribute("aria-expanded",String(on))}
+  b.addEventListener("click",function(e){e.stopPropagation();show(m.hidden)});
+  m.addEventListener("click",function(){show(false)});
+  document.addEventListener("click",function(e){if(!m.hidden&&!e.target.closest(".lwrap"))show(false)});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!m.hidden){show(false);b.focus()}});
+  try{var mo=new MutationObserver(sum);kids.forEach(function(k){mo.observe(k,{attributes:true,attributeFilter:["class","hidden"]})})}catch(e){}
+  sum();
+})();
 
 /* ---------- 시작 ---------- */
 function start(d){
