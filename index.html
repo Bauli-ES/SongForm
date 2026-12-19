@@ -665,7 +665,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-45";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-46";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2103,7 +2103,7 @@ document.addEventListener("click",function(e){if(e.target.closest(".sat"))return
 document.addEventListener("keydown",function(e){if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("hp")){e.preventDefault();openView(e.target.dataset.go)}});
 
 /* 첫 화면 · 퀀텀 코어 */
-var brain=$("brain"), bctx=brain.getContext("2d"), hudEl=$("hud"), BW=0, BH=0, hudSig="", hudPages=1;
+var brain=$("brain"), bctx=brain.getContext("2d",{willReadFrequently:true}), hudEl=$("hud"), BW=0, BH=0, hudSig="", hudPages=1;
 var crystal=$("quantum"), scene=null, drift=0, aim=0, rain=[];
 for(var ri=0;ri<130;ri++)rain.push({x:Math.random(),y:Math.random(),z:Math.random()});
 function hrow(a,b,cls){var l=document.createElement("li"),k=document.createElement("span"),v=document.createElement("span");k.className="k";k.textContent=a;v.textContent=b;if(cls)v.className=cls;l.appendChild(k);l.appendChild(v);return l}
@@ -2141,6 +2141,7 @@ function sizeBrain(){
   var br=brain.getBoundingClientRect(), dpr=Math.min(2,devicePixelRatio||1);
   if(!br.width||!br.height)return;
   BW=br.width;BH=br.height;
+  painted=false;
   brain.width=Math.round(BW*dpr);brain.height=Math.round(BH*dpr);
   bctx.setTransform(dpr,0,0,dpr,0,0);
   var hc=$("hCenter").getBoundingClientRect(),top=$("hStrip").getBoundingClientRect().bottom-br.top,
@@ -2185,7 +2186,7 @@ var rimSkips=[[[378,452,1]],[[338,455,1],[590,760,1]],[[350,449,-1],[465,664,-1]
 var rimMaps,coreSky=$("coreSky");
 function makeRim(path,id){
   var strip=document.createElement("canvas");strip.width=1080;strip.height=96;
-  var g=strip.getContext("2d"),last=path.length-1;
+  var g=strip.getContext("2d",{willReadFrequently:true}),last=path.length-1;
   function point(u){
     var k=Math.min(last-1,Math.floor(u)),v=u-k;
     return path[k].map(function(a,j){
@@ -2282,9 +2283,11 @@ function ringScene(c,t,level,time){
     }
   });
 }
-var falling=[];
+var falling=[],painted=false;
+brain.addEventListener("contextlost",function(){painted=false;showMotion()});
+brain.addEventListener("contextrestored",function(){rimMaps=null;sizeBrain()});
 function showMotion(){
-  var ready=!still&&coreSky.naturalWidth&&crystal.naturalWidth;
+  var ready=painted&&!still&&coreSky.naturalWidth&&crystal.naturalWidth;
   coreSky.style.visibility=ready?"visible":"hidden";
   crystal.style.visibility=ready?"hidden":"visible";
 }
@@ -2302,7 +2305,10 @@ function drawBrain(t){
     var time=performance.now()/1000;
     if(coreSky.naturalWidth&&crystal.naturalWidth){
       c.save();c.translate(x-s*.5,y-s*.43);c.scale(s/1254,s/1254);
-      ringScene(c,t,level,time);
+      if(!c.isContextLost||!c.isContextLost()){
+        ringScene(c,t,level,time);
+        if(!painted){painted=true;showMotion()}
+      }
       c.restore();
     }
     rain.forEach(function(d){
