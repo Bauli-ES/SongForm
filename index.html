@@ -665,7 +665,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-47";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-48";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2141,8 +2141,12 @@ function sizeBrain(){
   var br=brain.getBoundingClientRect(), dpr=Math.min(2,devicePixelRatio||1);
   if(!br.width||!br.height)return;
   BW=br.width;BH=br.height;
-  painted=false;
-  brain.width=Math.round(BW*dpr);brain.height=Math.round(BH*dpr);
+  // A clock digit can resize the header without resizing the canvas.
+  var pw=Math.round(BW*dpr),phPx=Math.round(BH*dpr);
+  if(brain.width!==pw||brain.height!==phPx){
+    painted=false;
+    brain.width=pw;brain.height=phPx;
+  }
   bctx.setTransform(dpr,0,0,dpr,0,0);
   var hc=$("hCenter").getBoundingClientRect(),top=$("hStrip").getBoundingClientRect().bottom-br.top,
       bottom=$("hBot").getBoundingClientRect().top-br.top;
@@ -2235,6 +2239,18 @@ function spinningBand(i){
       widths.push(w/40);
     }
   }
+  // Feather mismatched exposure at the two joins in the photographic strip.
+  var px=ctx.getImageData(0,0,2160,192),rgba=px.data;
+  for(var y=0;y<192;y++)for(var seam=0;seam<2160;seam+=1080){
+    for(var d=0;d<26;d++){
+      var left=(2160*y+(seam+2159-d)%2160)*4,right=(2160*y+seam+d)*4;
+      for(var k=0;k<4;k++){
+        var delta=(rgba[right+k]-rgba[left+k])*.5*(1-d/26);
+        rgba[left+k]+=delta;rgba[right+k]-=delta;
+      }
+    }
+  }
+  ctx.putImageData(px,0,0);
   // Extra segment for sampling across the seam.
   ctx.drawImage(band,0,0,12,192,2160,0,12,192);
   return {texture:band,widths:widths};
