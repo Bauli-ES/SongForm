@@ -148,9 +148,9 @@ button:disabled{opacity:.4;cursor:default}
     <canvas id="brain" aria-hidden="true"></canvas>
     <div class="hud" id="hud">
       <div class="hcol">
-        <article class="hp" data-go="work" tabindex="0" role="button" aria-label="작업대 열기" style="flex:1.4"><h3>작업대 <small id="hWorkN"></small></h3><canvas id="hPrev" width="420" height="297" aria-hidden="true"></canvas><ul id="hWorkB"></ul><ul id="hWork"></ul></article>
-        <article class="hp" data-go="lib" tabindex="0" role="button" aria-label="보관함 열기" style="flex:.55"><h3>보관함 <small id="hLibN"></small></h3><ul id="hLib"></ul></article>
-        <article class="hp" data-go="conti" tabindex="0" role="button" aria-label="콘티와 유튜브 링크 열기"><h3>콘티 · 유튜브 링크 <small id="hContiN"></small></h3><ul id="hConti"></ul></article>
+        <article class="hp" data-caption="작업대" data-go="work" tabindex="0" role="button" aria-label="작업대 열기" style="flex:1.4"><h3>작업대 <small id="hWorkN"></small></h3><canvas id="hPrev" width="420" height="297" aria-hidden="true"></canvas><ul id="hWorkB"></ul><ul id="hWork"></ul></article>
+        <article class="hp" data-caption="보관함" data-go="lib" tabindex="0" role="button" aria-label="보관함 열기" style="flex:.55"><h3>보관함 <small id="hLibN"></small></h3><ul id="hLib"></ul></article>
+        <article class="hp" data-caption="콘티" data-go="conti" tabindex="0" role="button" aria-label="콘티와 유튜브 링크 열기"><h3>콘티 · 유튜브 링크 <small id="hContiN"></small></h3><ul id="hConti"></ul></article>
       </div>
       <div class="hcenter" id="hCenter">
         <div class="hstrip hclock" id="hStrip" aria-label="현재 시각"><div><b id="clk">00:00:00</b><span id="clkD"></span></div><i hidden style="display:none"><b id="hsSongs"></b><b id="hsPages"></b><u id="hsPaper"></u><b id="hsLib"></b></i></div>
@@ -171,9 +171,9 @@ button:disabled{opacity:.4;cursor:default}
         </div>
       </div>
       <div class="hcol">
-        <article class="hp" data-go="shelf" tabindex="0" role="button" aria-label="서재 열기" style="flex:1.1"><h3>서재 <small id="hShelfN"></small></h3><ul id="hShelf"></ul></article>
-        <article class="hp" data-go="hist" tabindex="0" role="button" aria-label="곡 기록 열기" style="flex:.5"><h3>곡 기록 <small id="hHistN"></small></h3><ul id="hHist"></ul></article>
-        <article class="hp" data-go="set" tabindex="0" role="button" aria-label="설정 열기" style="flex:.9"><h3>설정 <small>SHEET</small></h3><ul id="hSet"></ul></article>
+        <article class="hp" data-caption="서재" data-go="shelf" tabindex="0" role="button" aria-label="서재 열기" style="flex:1.1"><h3>서재 <small id="hShelfN"></small></h3><ul id="hShelf"></ul></article>
+        <article class="hp" data-caption="곡 기록" data-go="hist" tabindex="0" role="button" aria-label="곡 기록 열기" style="flex:.5"><h3>곡 기록 <small id="hHistN"></small></h3><ul id="hHist"></ul></article>
+        <article class="hp" data-caption="설정" data-go="set" tabindex="0" role="button" aria-label="설정 열기" style="flex:.9"><h3>설정 <small>SHEET</small></h3><ul id="hSet"></ul></article>
         <article class="hp" data-go="log" tabindex="0" role="button" aria-label="작업 기록 열기" style="flex:1.2"><h3>작업 기록 <small>LIVE</small></h3><ul id="hLog"></ul></article>
       </div>
     </div>
@@ -828,6 +828,112 @@ html[data-theme=soft] .corebar{border-top:0;box-shadow:0 -2px 14px rgba(70,55,15
 html[data-theme=soft] .coreTx .tag b{color:#c93d76}
 html[data-theme=soft] .sc{border-top:4px solid var(--cy)}
 html[data-theme=soft] .sc:nth-child(7n+2){border-top-color:#f0689f}html[data-theme=soft] .sc:nth-child(7n+3){border-top-color:#ff9f5e}html[data-theme=soft] .sc:nth-child(7n+4){border-top-color:#22a898}html[data-theme=soft] .sc:nth-child(7n+5){border-top-color:#3d9be0}html[data-theme=soft] .sc:nth-child(7n+6){border-top-color:#a06be8}html[data-theme=soft] .sc:nth-child(7n+7){border-top-color:#4cae5c}
+/* Daylight home only. Layout units follow the available space below the toolbar. */
+html[data-theme=soft] body[data-view=home]{background:#eddfd6 url("sunrise.webp") center /100% 100% no-repeat;display:flex;flex-direction:column;height:100dvh;min-height:580px}
+@media(max-width:900px){html[data-theme=soft] body[data-view=home]{min-height:710px;background-size:cover;background-position:24% center}}
+@media(max-width:700px){html[data-theme=soft] body[data-view=home]{min-height:760px}}
+@media(min-width:901px){html[data-theme=soft] body[data-view=home]{min-height:660px}}
+/* Scope to the light home, leaving all editors and night mode untouched. */
+html[data-theme=soft] body[data-view=home] .top{background:#fffdfbea;box-shadow:0 1px 8px #493d7612;padding:10px 2vw;gap:1.2vw}
+html[data-theme=soft] body[data-view=home] .tabs button{padding:7px .74vw;color:#302945;font-size:clamp(13px,1.05vw,17px)}
+html[data-theme=soft] body[data-view=home] .tabs button[aria-current=true]{color:#6835cb;background:#eadeff;border-radius:12px}
+html[data-theme=soft] body[data-view=home] .name input{width:clamp(110px,9vw,180px)}
+html[data-theme=soft] body[data-view=home] .brand b{font-size:clamp(22px,1.9vw,32px)}
+html[data-theme=soft] body[data-view=home] #btnPdf{background:linear-gradient(130deg,#7631ff,#6025cb);padding-inline:16px}
+html[data-theme=soft] body[data-view=home] #main{min-height:0;flex:1}
+html[data-theme=soft] #v-home{position:absolute;inset:0;background:transparent;container-type:size}
+html[data-theme=soft] #brain{height:100%}
+html[data-theme=soft] #hud{--u:min(.07cqw,.125cqh);display:block;position:absolute;inset:0;padding:0}
+html[data-theme=soft] #hud .hcol,html[data-theme=soft] #hud .hcenter{display:contents}
+html[data-theme=soft] #hud :is(.dock,.homeHint,.cstat),html[data-theme=soft] #hud .hp:not([data-go=log])>*{display:none}
+html[data-theme=soft] #hud .hp{
+  position:absolute;left:calc(50% + var(--x)*var(--u));top:calc(50% + var(--y)*var(--u));
+  translate:-50% -50%;width:calc(174 * var(--u));height:calc(150 * var(--u));border-radius:28%;
+  border:1px solid #ffffffeb;padding:0;align-items:center;justify-content:center;gap:0;
+  background:linear-gradient(135deg,#ffffffb3,transparent 45%,#fff8),color-mix(in srgb,var(--tone) 20%,#ffffff70);
+  box-shadow:inset 0 0 0 3px #ffffff48,inset 3px 4px 10px #fff,inset -5px -6px 14px #fff9,0 7px 18px #59385c18;
+  backdrop-filter:blur(10px);transition:transform .22s,box-shadow .22s
+}
+html[data-theme=soft] #hud .hp:is(:hover,:focus-visible){transform:translateY(-3px) scale(1.045);box-shadow:inset 2px 2px 14px white,0 0 22px var(--tone)}
+html[data-theme=soft] #hud .hp:not([data-go=log])::before{
+  display:block;position:static;flex:none;width:calc(94 * var(--u));height:calc(83 * var(--u));
+  background:url(opal.webp) calc((47 - var(--ix))*var(--u)) calc((41 - var(--iy))*var(--u)) /calc(1210 * var(--u)) auto no-repeat;
+  mask-image:radial-gradient(ellipse closest-side,#000 80%,transparent 101%);box-shadow:none
+}
+html[data-theme=soft] #hud .hp:not([data-go=log])::after{display:block;position:static;content:attr(data-caption);background:none;font:700 calc(25 * var(--u))/1.35 var(--f-b);color:#252139;text-shadow:0 1px white}
+html[data-theme=soft] #hud [data-go=work]{--x:-430;--y:-175;--ix:180;--iy:60;--tone:#b88cff}
+html[data-theme=soft] #hud [data-go=lib]{--x:-485;--y:0;--ix:123;--iy:243;--tone:#68e4be}
+html[data-theme=soft] #hud [data-go=conti]{--x:-430;--y:175;--ix:182;--iy:424;--tone:#ff8db9}
+html[data-theme=soft] #hud [data-go=shelf]{--x:430;--y:-175;--ix:1045;--iy:60;--tone:#ffcb91}
+html[data-theme=soft] #hud [data-go=hist]{--x:485;--y:0;--ix:1098;--iy:242;--tone:#9bbcff}
+html[data-theme=soft] #hud [data-go=set]{--x:430;--y:175;--ix:1043;--iy:420;--tone:#c6aaf9}
+html[data-theme=soft] #hud #hStrip,html[data-theme=soft] #hud #hBot{position:absolute;left:50%;translate:-50% -50%;padding:0;width:max-content;gap:0}
+html[data-theme=soft] #hud #hStrip{top:calc(50% - 317 * var(--u))}
+html[data-theme=soft] #hud #hBot{top:calc(50% + 245 * var(--u));max-width:70%}
+html[data-theme=soft] #hud #clk,html[data-theme=soft] #hud #coreName{
+  position:relative;display:block;margin:auto;width:max-content;max-width:100%;font:700 calc(88 * var(--u))/1.08 "Arial Rounded MT Bold",system-ui,sans-serif;letter-spacing:-.03em;
+  color:transparent;background:linear-gradient(120deg,#8654a2,transparent 30%,#ffbca15c 58%,#8565ad69),linear-gradient(172deg,#a26daf 6%,#fcebe6 22%,#c190c5 33%,#fff4ed 40%,#bb7883 51%,#ffcca5 62%,#e2dbff 75%,#916aab 87%);
+  background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke:1px #9159778c;filter:drop-shadow(0 1px 0 white) drop-shadow(0 2px 2px #6e3d6466);
+}
+html[data-theme=soft] #hud #clk::before{display:none}
+html[data-theme=soft] #hud #clk::after{content:attr(data-ap);position:absolute;left:calc(100% + .4em);bottom:.52em;color:#884c7c;-webkit-text-fill-color:currentColor;-webkit-text-stroke:0;font:600 .26em/1 system-ui;letter-spacing:0}
+html[data-theme=soft] #hud #clkD{font:500 calc(23 * var(--u))/1.25 var(--f-b);color:#62536e;margin-top:calc(5 * var(--u));letter-spacing:0}
+html[data-theme=soft] #hud #coreName{font-size:calc(65 * var(--u));white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.32;padding-inline:.1em;text-transform:none}
+html[data-theme=soft] #hud #motionMode{position:absolute;top:0;left:110%;white-space:nowrap}
+html[data-theme=soft] #hud .hp[data-go=log]{--x:0;--y:346;--tone:#fff9;flex-direction:row;gap:1em;width:min(92%,max(320px,calc(570 * var(--u))));height:max(40px,calc(62 * var(--u)));background:#fff6;border-radius:60px;font-size:clamp(13px,calc(19 * var(--u)),21px);padding:0 1.3em;box-shadow:inset 0 0 4px #fff,0 3px 16px #5d3e6211}
+html[data-theme=soft] #hud [data-go=log] h3{font-size:1em;flex:none;align-items:center;white-space:nowrap;color:#332c47;padding:0 1em 0 0;border:0;border-right:1px solid #81748f75}
+html[data-theme=soft] #hud [data-go=log] h3::before{content:"";width:2em;height:1.3em;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 24'%3E%3Cpath d='M0 13H10L15 2L21 22L25 8L29 13H40' stroke='%2346bda5' stroke-width='2' fill='none'/%3E%3C/svg%3E")}
+html[data-theme=soft] #hud [data-go=log] small,html[data-theme=soft] #hLog li:not(:first-child){display:none}
+html[data-theme=soft] #hud #hLog{min-width:0;font-size:1em;color:#393049}
+html[data-theme=soft] #hud #hLog .k{color:#146f5d;font:600 1em/1.3 var(--f-b)}
+html[data-theme=soft] #hud #hLog li{gap:.65em}
+
+html[data-theme=soft] body[data-view=home] .corebar{position:relative;padding:clamp(12px,2vh,24px) 0 clamp(20px,4.5vh,48px);background:transparent;box-shadow:none;justify-content:center}
+html[data-theme=soft] body[data-view=home] #orb{display:none}
+html[data-theme=soft] body[data-view=home] .coreTx{position:absolute;bottom:100%;left:50%;translate:-50% 0;width:min(90%,720px);background:#fffc;backdrop-filter:blur(12px);border-radius:18px;padding:10px 18px;box-shadow:0 4px 20px #70578220;opacity:0;pointer-events:none;transition:opacity .25s}
+html[data-theme=soft] body[data-view=home] .coreTx.talking{opacity:1;pointer-events:auto}
+html[data-theme=soft] body[data-view=home] .askRow{flex:0 0 min(92%,max(64vw,640px));padding:clamp(6px,.8vw,12px) 12px;border-radius:90px;align-items:center;gap:12px;background:linear-gradient(120deg,#ffffff8f,#fff6);border:1px solid #fffe;box-shadow:inset 0 0 5px white,0 6px 22px #734b8122;backdrop-filter:blur(16px)}
+html[data-theme=soft] body[data-view=home] #ask{background:none;box-shadow:none;border:0;border-left:1px solid #9b839b80;border-radius:0;padding:0 0 0 1em;font-size:clamp(15px,1.4vw,22px);color:#403650}
+html[data-theme=soft] body[data-view=home] #ask:focus{outline:0}
+html[data-theme=soft] body[data-view=home] #askForm:focus-within{outline:2px solid #936de4}
+html[data-theme=soft] body[data-view=home] #btnMic{order:-1;flex:none;width:clamp(38px,3.5vw,56px);aspect-ratio:1;border-radius:50%;font-size:0;padding:0;background:linear-gradient(140deg,#845be2,#dc5cb9);border:none}
+html[data-theme=soft] body[data-view=home] #btnMic.live{background:#df407d;box-shadow:0 0 0 5px #fb79af66}
+html[data-theme=soft] body[data-view=home] #btnMic:before{content:"";display:block;width:100%;height:100%;background:center/56% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='9' y='2' width='6' height='13' rx='3'/%3E%3Cpath d='M5 10v2a7 7 0 0014 0v-2M12 19v3M9 22h6'/%3E%3C/svg%3E")}
+html[data-theme=soft] body[data-view=home] #btnAsk{background:linear-gradient(115deg,#7548da,#a773ef);border-radius:40px;padding:8px 1.5em;font-size:clamp(14px,1.17vw,18px)}
+@media(max-width:1150px){
+ html[data-theme=soft] body[data-view=home] .top{gap:6px;padding:7px 12px}
+ html[data-theme=soft] body[data-view=home] .tabs button{padding:6px}
+ html[data-theme=soft] body[data-view=home] .brand .tag{display:none}
+ html[data-theme=soft] body[data-view=home] .name .eyebrow{display:none}
+}
+@media(max-width:900px){
+ html[data-theme=soft] body[data-view=home] .tabs{order:3;width:100%;flex-wrap:nowrap;overflow:auto;justify-content:space-evenly}
+ html[data-theme=soft] body[data-view=home] .tabs button{white-space:nowrap;padding:5px}
+ html[data-theme=soft] body[data-view=home] .name{margin-left:auto;width:auto}
+ html[data-theme=soft] #hud{--u:min(.081cqw,.123cqh)}
+ html[data-theme=soft] #hud #hStrip{top:11%}
+ html[data-theme=soft] #hud .hp[data-go=log]{top:92%}
+ html[data-theme=soft] #hud #hBot{top:78%}
+}
+@media(max-width:700px){
+ html[data-theme=soft] body[data-view=home] .name #docName{display:none}
+ html[data-theme=soft] body[data-view=home] .name .btn{font-size:12px;padding:6px 9px}
+ html[data-theme=soft] body[data-view=home] .brand b{font-size:18px}
+ html[data-theme=soft] body[data-view=home] .askRow{gap:7px;padding:6px}
+ html[data-theme=soft] body[data-view=home] #btnAsk{padding:8px 12px}
+ html[data-theme=soft] body[data-view=home] #ask{padding-left:7px;font-size:13px}
+ html[data-theme=soft] #hud{--u:min(.094cqw,.094cqh)}
+ html[data-theme=soft] #hud .hp:not([data-go=log]){width:calc(190 * var(--u));height:calc(188 * var(--u));top:calc(47% + var(--y)*.125cqh);left:calc(50% + var(--x)*.082cqw)}
+ html[data-theme=soft] #hud .hp:not([data-go=log])::after{font-size:clamp(12px,3.5vw,17px)}
+ html[data-theme=soft] #hud #clk{font-size:48px}
+ html[data-theme=soft] #hud #clkD{font-size:16px}
+ html[data-theme=soft] #hud #coreName{font-size:34px}
+ html[data-theme=soft] #hud #motionMode{top:90%;left:50%;translate:-50% 0}
+ html[data-theme=soft] #hud #hBot{top:76%}
+ html[data-theme=soft] #hud [data-go=log] h3{padding-right:.5em}
+ html[data-theme=soft] #hud .hp[data-go=log]{gap:.5em;padding:0 .7em}
+}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
@@ -864,7 +970,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-51";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-52";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1809,7 +1915,7 @@ function themeApply(){
   if(soft())r.dataset.theme="soft";else delete r.dataset.theme;
   if(m)m.content=soft()?"#ffffff":"#01040e";
   document.querySelectorAll(".thopt").forEach(function(b){b.setAttribute("aria-checked",String(b.dataset.theme===state.theme))});
-  try{tick()}catch(e){}
+  updateAsk();try{tick()}catch(e){}
 }
 function setTheme(t){
   state.theme=t==="soft"?"soft":"core";persist();themeApply();
@@ -1909,7 +2015,15 @@ $("btnPdf").addEventListener("click",function(){exportPdf().then(toast,function(
 
 /* ---------- 코어: 듣고, 생각하고, 실행하고, 대답하기 ---------- */
 var sample=null, toolsOk=false, dict=null, tts=null, busy=false, listening=false, called=false, hist=[], undo=null;
-function say(t){$("say").textContent=t}
+var replyTimer;
+function say(t){
+  $("say").textContent=t;
+  var box=$("say").parentNode;clearTimeout(replyTimer);
+  box.classList.toggle("talking",!!(soft()&&view==="home"&&t&&!/^패널을/.test(t)));
+  replyTimer=setTimeout(function(){box.classList.remove("talking")},6500);
+}
+var sampleAsk=$("ask").placeholder;
+function updateAsk(){ $("ask").placeholder=soft()&&view==="home"?"무엇을 도와드릴까요?":sampleAsk }
 /* 목소리 결: 말하는 글자의 박자에 맞춰 구체를 움직이는 값(0~1) */
 var vox={on:false,live:false,tl:[],kind:[],t0:0,i:0,mic:0}, vl=0, talking=false;
 function voxStart(text){
@@ -2240,11 +2354,11 @@ use("tts").then(function(v){tts=v;coreInfo();
 });
 use("dictation").then(function(d){
   dict=d;coreInfo();if(!d)return;
-  var b=$("btnMic");b.hidden=false;
+  var b=$("btnMic");b.hidden=false;b.title=b.textContent;
   try{
     d.onPartial(function(p){vox.mic=1;if(listening){$("heard").textContent="듣는 중…";$("ask").value=(p&&p.text)||""}});
     d.onFinal(function(p){heardPhrase(p&&p.text)});
-    d.onState(function(s){listening=!!s&&s.state==="listening";b.classList.toggle("live",listening);b.textContent=listening?((state&&(state.needWake||state.autoListen))?"부르기 대기 · 멈추기":"듣는 중 · 멈추기"):"듣기 시작";if(!listening){called=false;clearTimeout(calledT)}if(!busy)idleMode();
+    d.onState(function(s){listening=!!s&&s.state==="listening";b.classList.toggle("live",listening);b.textContent=listening?((state&&(state.needWake||state.autoListen))?"부르기 대기 · 멈추기":"듣는 중 · 멈추기"):"듣기 시작";b.title=b.textContent;if(!listening){called=false;clearTimeout(calledT)}if(!busy)idleMode();
       if(listening&&autoHint&&state){autoHint=false;say("“헤이 "+NAME()+"”라고 부르면 깨어나요.")}});
     (function wait(){if(!state){setTimeout(wait,300);return}if(SOLO)setTimeout(autoListen,700)})();
   }catch(e){}
@@ -2305,7 +2419,7 @@ $("quickMenu").addEventListener("mousemove",function(e){dockMag(e.clientY)});
 $("quickMenu").addEventListener("mouseleave",function(){dockMag(null)});
 $("quickMenu").addEventListener("click",function(e){var b=e.target.closest("[data-pop]");if(b)openPop(b.dataset.pop)});
 function setView(v){
-  closePop();view=v;document.body.dataset.view=v;
+  closePop();view=v;document.body.dataset.view=v;updateAsk();
   [].forEach.call(document.querySelectorAll(".view"),function(el){el.classList.toggle("on",el.id==="v-"+v)});
   [].forEach.call(document.querySelectorAll(".tabs [data-go]"),function(b){b.setAttribute("aria-current",b.dataset.go===v)});
   refreshView(v);if(v==="home"){sizeBrain();if(still)drawBrain(0)}
@@ -2376,7 +2490,7 @@ function sizeBrain(){
   showMotion();
   hudEl.querySelectorAll(".hp").forEach(function(el){
     var r=el.getBoundingClientRect();
-    nodePos[el.dataset.go]={x:r.left-br.left+r.width/2,y:r.top-br.top+r.height/2};
+    nodePos[el.dataset.go]={width:r.width,x:r.left-br.left+r.width/2,y:r.top-br.top+r.height/2};
   });
 }
 var homeObserver=new ResizeObserver(function(){
@@ -2601,29 +2715,64 @@ function comet(c,x,y,R,t,o,front,level){
   c.restore();
 }
 function softCore(c,x,y,R,t,level,mini){liquid(c,x,y,R*.9,t,level,0,.05+level*.1)}
+// Daylight scene. Keep the photographed intersections and animate the reflected light.
+var daylightArt=new Image(),daylightLayer;
+function loadDaylight(){
+  if(!daylightArt.src)daylightArt.src="opal.webp";
+}
+daylightArt.onload=function(){
+  var layer=document.createElement("canvas");layer.width=480;layer.height=464;
+  var ctx=layer.getContext("2d");
+  ctx.drawImage(daylightArt,365,0,480,464,0,0,480,464);
+  ctx.globalCompositeOperation="destination-in";
+  var fade=ctx.createRadialGradient(240,239,213,240,239,241);
+  fade.addColorStop(0,"black");fade.addColorStop(1,"transparent");
+  ctx.fillStyle=fade;ctx.fillRect(0,0,480,464);
+  daylightLayer=layer;
+  if(soft()&&view==="home")frame();
+};
 function softHome(c,x,y,s,t,level){
-  var time=still?0:performance.now()/1000,R=s*.195,cy=y+s*.015+Math.sin(t*.9)*R*.07,g,i,u,a,d,r2;
-  rain.forEach(function(q,i){
-    if(i%4)return;
-    var px=q.x*BW,py=(1-((q.y+time*(.012+q.z*.02))%1))*BH;
-    c.fillStyle="rgba("+SOFTC[i%5]+","+(.14+.2*q.z)+")";c.beginPath();c.arc(px+Math.sin(time*.5+i)*8,py,1.5+q.z*3.5,0,7);c.fill();
+  if(!daylightLayer){loadDaylight();return}
+  var mobile=BW<=700,k=Math.min(BW/(mobile?840:1310),BH/(mobile?1120:805));
+  x=BW/2;y=BH*(mobile ? .47 : .5);
+  var lift=still?0:-5*Math.sin(t*1.3);
+  c.save();c.translate(x,y);c.scale(k,k);
+  var colors=["#bc89fe","#61ffd8","#ff8cae","#ffce76","#9ec8ff","#bd9fff"];
+  ["work","lib","conti","shelf","hist","set"].forEach(function(id,i){
+    var p=nodePos[id];if(!p)return;
+    var dir=i<3?-1:1,ax=(p.x-x-dir*(p.width/2+3))/k,ay=(p.y-y)/k;
+    var bx=dir*159,by=(i%3-1)*91+lift,span=ax-bx;
+    var line=c.createLinearGradient(ax,ay,bx,by);
+    line.addColorStop(0,colors[i]);line.addColorStop(.42,"#ffffffee");line.addColorStop(1,colors[i]);
+    c.save();c.strokeStyle=line;c.lineWidth=1.8;c.shadowBlur=10;c.shadowColor=colors[i];
+    c.beginPath();c.moveTo(ax,ay);c.bezierCurveTo(ax-span*.4,ay-12,bx+span*.3,by,bx,by);c.stroke();
+    c.fillStyle="white";c.beginPath();c.arc(ax,ay,6,0,7);c.fill();c.lineWidth=3;c.stroke();
+    var u=fire&&fire.id===id?clamp((performance.now()-fire.t)/520,0,1):(t*.25+i*.29)%1,v=1-u;
+    var px=bx+span*(1.8*v*u*u+.9*v*v*u+u*u*u),py=by+(ay-by)*(3*v*u*u+u*u*u)-36*v*u*u;
+    c.globalAlpha=.85*Math.sin(u*Math.PI);c.beginPath();c.arc(px,py,fire&&fire.id===id?8:3,0,7);c.fill();c.restore();
   });
-  g=c.createRadialGradient(x,cy,R*.6,x,cy,R*2.7);g.addColorStop(0,"rgba(150,120,255,"+(.3+level*.3)+")");g.addColorStop(.4,"rgba(255,150,190,.14)");g.addColorStop(1,"rgba(255,180,140,0)");
-  c.fillStyle=g;c.beginPath();c.arc(x,cy,R*2.7,0,7);c.fill();
-  u=1-.12*Math.sin(t*.9);
-  c.save();c.translate(x,y+R*2.02);c.scale(u,.13*u);g=c.createRadialGradient(0,0,0,0,0,R*1.2);g.addColorStop(0,"rgba(80,60,150,.3)");g.addColorStop(1,"rgba(80,60,150,0)");c.fillStyle=g;c.beginPath();c.arc(0,0,R*1.2,0,7);c.fill();c.restore();
-  for(i=0;i<3;i++){u=(t*.2+i/3)%1;c.strokeStyle="rgba(140,110,240,"+((.07+level*.5)*(1-u))+")";c.lineWidth=1+level*2.4;c.beginPath();c.arc(x,cy,R*(1.1+u*(.55+level*.6)),0,7);c.stroke()}
-  for(i=0;i<3;i++)comet(c,x,cy,R,t,COMET[i],false,level);
-  for(i=0;i<5;i++){
-    a=t*(.42+i*.07)*(i%2?1:-1)+i*1.26;d=R*(1.02+.42*Math.sin(t*.55+i*1.3)+level*.25);r2=R*(.1+.045*(i%3));
-    liquid(c,x+Math.cos(a)*d,cy+Math.sin(a)*d*.9,r2,t*1.4,level,i+1,.1);
+  c.save();c.translate(0,248);c.scale(1,.115);
+  var shade=c.createRadialGradient(0,0,0,0,0,218);
+  shade.addColorStop(0,"#8d608a70");shade.addColorStop(1,"#96679500");c.fillStyle=shade;c.fillRect(-220,-220,440,440);
+  c.globalCompositeOperation="screen";shine(c,-75,0,110,.55);shine(c,75,0,100,.65);c.restore();
+  c.translate(0,lift);
+  c.drawImage(daylightLayer,-240,-239);
+  c.globalCompositeOperation="screen";
+  function glint(a,b,r,opacity){
+    var light=c.createRadialGradient(a,b,0,a,b,r);light.addColorStop(0,"rgba(255,255,251,"+opacity+")");light.addColorStop(.24,"rgba(255,200,139,"+opacity*.55+")");light.addColorStop(1,"rgba(255,182,143,0)");
+    c.fillStyle=light;c.fillRect(a-r,b-r,2*r,2*r);
   }
-  liquid(c,x,cy,R,t,level,0,.075+level*.17);
-  for(i=0;i<3;i++)comet(c,x,cy,R,t,COMET[i],true,level);
-  if(!still&&fire&&nodePos[fire.id]){
-    var p=nodePos[fire.id],f=clamp((performance.now()-fire.t)/520,0,1),fx=x+(p.x-x)*f,fy=y+(p.y-y)*f;
-    g=c.createRadialGradient(fx,fy,0,fx,fy,24);g.addColorStop(0,"rgba(240,104,159,.85)");g.addColorStop(1,"rgba(240,104,159,0)");c.fillStyle=g;c.beginPath();c.arc(fx,fy,24,0,7);c.fill();
+  [[.4,215,113,.52],[-1,239,113,-.41]].forEach(function(r,i){
+    c.save();c.rotate(r[0]);var a=t*r[3]+i*3;
+    var gx=Math.cos(a)*r[1],gy=Math.sin(a)*r[2];
+    glint(gx,gy,32,.86);c.translate(gx,gy);c.scale(1,.086);glint(0,0,48,.9);c.restore();
+  });
+  glint(0,20,98+level*65,.32+.12*Math.sin(t*1.8)+.48*level);
+  if(!still){
+    var age=(t+.8)%3.7;
+    if(age<.37){var dy=193+420*age*age;c.globalAlpha=1-age/.37;c.drawImage(daylightArt,647,392,21,19,39,dy,16,16)}
   }
+  c.restore();
 }
 function drawBrain(t){
   if(!scene)return;
@@ -2674,7 +2823,7 @@ var DAYS=["SUN","MON","TUE","WED","THU","FRI","SAT"];
 function tick(){
   var d=new Date();
   if(soft()){
-    $("clk").textContent=(d.getHours()%12||12)+":"+pad2(d.getMinutes());$("clk").dataset.ap=d.getHours()<12?"오전":"오후";
+    $("clk").textContent=(d.getHours()%12||12)+":"+pad2(d.getMinutes());$("clk").dataset.ap=d.getHours()<12?"AM":"PM";
     $("clkD").textContent=(d.getMonth()+1)+"월 "+d.getDate()+"일 "+"일월화수목금토".charAt(d.getDay())+"요일";
   }else{
   delete $("clk").dataset.ap;
