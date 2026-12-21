@@ -970,7 +970,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-52";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-53";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2715,7 +2715,7 @@ function comet(c,x,y,R,t,o,front,level){
   c.restore();
 }
 function softCore(c,x,y,R,t,level,mini){liquid(c,x,y,R*.9,t,level,0,.05+level*.1)}
-// Daylight scene. Keep the photographed intersections and animate the reflected light.
+// Preserve the original photograph in reduced-motion mode.
 var daylightArt=new Image(),daylightLayer;
 function loadDaylight(){
   if(!daylightArt.src)daylightArt.src="opal.webp";
@@ -2756,23 +2756,96 @@ function softHome(c,x,y,s,t,level){
   shade.addColorStop(0,"#8d608a70");shade.addColorStop(1,"#96679500");c.fillStyle=shade;c.fillRect(-220,-220,440,440);
   c.globalCompositeOperation="screen";shine(c,-75,0,110,.55);shine(c,75,0,100,.65);c.restore();
   c.translate(0,lift);
-  c.drawImage(daylightLayer,-240,-239);
-  c.globalCompositeOperation="screen";
+  if(still){c.drawImage(daylightLayer,-240,-239);c.restore();return}
   function glint(a,b,r,opacity){
     var light=c.createRadialGradient(a,b,0,a,b,r);light.addColorStop(0,"rgba(255,255,251,"+opacity+")");light.addColorStop(.24,"rgba(255,200,139,"+opacity*.55+")");light.addColorStop(1,"rgba(255,182,143,0)");
     c.fillStyle=light;c.fillRect(a-r,b-r,2*r,2*r);
   }
-  [[.4,215,113,.52],[-1,239,113,-.41]].forEach(function(r,i){
-    c.save();c.rotate(r[0]);var a=t*r[3]+i*3;
-    var gx=Math.cos(a)*r[1],gy=Math.sin(a)*r[2];
-    glint(gx,gy,32,.86);c.translate(gx,gy);c.scale(1,.086);glint(0,0,48,.9);c.restore();
-  });
-  glint(0,20,98+level*65,.32+.12*Math.sin(t*1.8)+.48*level);
-  if(!still){
-    var age=(t+.8)%3.7;
-    if(age<.37){var dy=193+420*age*age;c.globalAlpha=1-age/.37;c.drawImage(daylightArt,647,392,21,19,39,dy,16,16)}
-  }
+  c.translate(0,-10);
+  opalScene(c,t,level,glint);
   c.restore();
+}
+// Unwrap two clean runs of metal from the daylight artwork once.
+var opalBands;
+function opalTextures(){
+  var gold=[[86,286,316],[105,303,332],[130,320,348],[155,333,360],[180,344,370],[205,353,378],[230,360,385],[255,367,391],[280,371,396],[305,373,398],[330,373,397],[354,371,393]];
+  var pearl=[[288,337,366],[300,321,352],[315,299,332],[330,274,310],[345,241,281],[350,229,267]];
+  // Sample the opalescent section above the crossing only.
+
+  var silver=[[88,267,239],[100,239,211],[115,208,184],[130,183,157],[145,161,137],[160,142,117],[175,124,100],[190,107,85],[205,93,71],[220,80,60],[235,69,50],[250,59,42]];
+  function strip(paths){
+    var canvas=document.createElement("canvas");canvas.width=1308;canvas.height=32;
+    var g=canvas.getContext("2d");
+    paths.forEach(function(path,index){
+      for(var j=0;j<324;j++){
+        var a=(1-Math.cos(Math.PI*j/323))/2;
+        if(index%2)a=1-a;
+        var x=path[0][0]+a*(path[path.length-1][0]-path[0][0]),n=1;
+        while(n<path.length-1&&path[n][0]<x)n++;
+        var l=path[n-1],r=path[n],w=(x-l[0])/(r[0]-l[0]);
+        var top=l[1]+(r[1]-l[1])*w,bottom=l[2]+(r[2]-l[2])*w;
+        g.drawImage(daylightArt,365+x,Math.min(top,bottom),1,Math.abs(bottom-top),index*324+j,0,1,32);
+      }
+    });
+    var px=g.getImageData(0,0,1296,32),d=px.data;
+    for(var row=0;row<32;row++)for(var seam=0;seam<1296;seam+=324)for(var h=0;h<42;h++){
+      var left=(row*1296+(seam+1295-h)%1296)*4,right=(row*1296+seam+h)*4;
+      for(var b=0;b<3;b++){var dif=(d[right+b]-d[left+b])*(1-h/42)*.5;d[left+b]+=dif;d[right+b]-=dif}
+    }
+    g.putImageData(px,0,0);g.drawImage(canvas,0,0,12,32,1296,0,12,32);return canvas;
+  }
+  return [strip([gold,silver,gold,pearl]),strip([silver,pearl,gold,silver])];
+}
+function opalScene(c,t,level,glint){
+  if(!opalBands)opalBands=opalTextures();
+  var pi=Math.PI,tau=2*pi;
+  var planes=[[203,.37+.59*Math.sin(.56*t),.49+.14*Math.sin(.85*t),tau*t/10],
+              [215,-.99-.47*Math.sin(.68*t),.48+.13*Math.sin(.72*t),-tau*t/13]];
+  function half(i,front){
+    var p=planes[i],start=front?0:pi,sign=i?-1:1,ca=Math.cos(p[1]),sa=Math.sin(p[1]);
+    function point(u){
+      var v=Math.sin(u),h=Math.cos(u),z=v*Math.sqrt(1-p[2]*p[2]),r=p[0]/(1-.047*z);
+      return [r*(ca*h-sign*sa*p[2]*v),r*(sa*h+sign*ca*p[2]*v),5+20*Math.abs(z)];
+    }
+    var prev=point(start),offset=1296*((start-p[3])/tau%1+1);
+    for(var j=0;j<72;j++){
+      var q=point(start+(j+1)*pi/72),dx=q[0]-prev[0],dy=q[1]-prev[1],len=Math.hypot(dx,dy),width=(q[2]+prev[2])*.5;
+      c.save();c.translate(prev[0],prev[1]);c.rotate(Math.atan2(dy,dx));
+      c.drawImage(opalBands[i],(offset+j*9)%1296,0,9,32,-.52,-width*.5,len+1.04,width);c.restore();
+      prev=q;
+    }
+    // Continuous bevels frame the moving photographic texture.
+    [-1,1].forEach(function(side){
+      c.beginPath();
+      for(var j=0;j<=72;j++){
+        var u=start+j*pi/72,a=point(u),b=point(u+.001),angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
+        c.lineTo(a[0]-Math.sin(angle)*side*a[2]/2,a[1]+Math.cos(angle)*side*a[2]/2);
+      }
+      c.strokeStyle=side*sign>0?"rgba(255,253,243,.94)":"rgba(133,80,55,.43)";c.lineWidth=side*sign>0?2:1;c.stroke();
+    });
+    [0,.12,.47,.81,1.24,1.33,1.92,2.63,3.02,3.55,3.95,4.03,4.67,5.19,5.79].forEach(function(a,j){
+      var u=(a+p[3]+i*1.73)%tau;if(u<0)u+=tau;
+      if(u<start||u>=start+pi)return;
+      var pt=point(u),next=point(u+.001),ang=Math.atan2(next[1]-pt[1],next[0]-pt[0]),d=pt[2]*(j%3===0?.47:-.42),r=(4+4*Math.abs(Math.cos(j*9.4+i+j*.58)))*(front?1:.76);
+      c.save();c.translate(pt[0]-Math.sin(ang)*d,pt[1]+Math.cos(ang)*d);
+      c.beginPath();c.ellipse(0,0,r,r*.86,0,0,tau);c.clip();c.drawImage(daylightArt,649,397,18,16,-r,-r*.86,2*r,1.72*r);c.restore();
+    });
+    var u=start+(t*(i?.56:.69)+i*.8)%pi,pt=point(u),next=point(u+.01);
+    c.save();c.globalCompositeOperation="screen";c.translate(pt[0],pt[1]);c.rotate(Math.atan2(next[1]-pt[1],next[0]-pt[0]));
+    var strength=Math.abs(Math.sin(u));glint(0,0,38,.94*strength);c.scale(1,.09);glint(0,0,57,strength);c.restore();
+  }
+  half(1,false);half(0,false);
+  c.save();c.translate(0,12+4*Math.sin(t*1.45));c.rotate(.11*Math.sin(.92*t));
+  c.beginPath();[[247,201],[282,216],[298,236],[303,276],[295,292],[273,315],[240,328],[210,318],[181,289],[178,250],[201,218]].forEach(function(a){c.lineTo(a[0]-240,a[1]-264)});c.closePath();c.clip();
+  c.drawImage(daylightArt,540,198,132,134,-65,-66,132,134);c.restore();
+  c.save();c.globalCompositeOperation="screen";glint(0,12,103+level*65,.42+.13*Math.sin(t*1.8)+.48*level);glint(-49+11*Math.sin(t),-7,29,.9);c.restore();
+  half(0,true);half(1,true);
+  var age=t%3.8;
+  if(age<.38){
+    var a=-.99-.47*Math.sin(.68*(t-age)),q=.48+.13*Math.sin(.72*(t-age)),h=Math.hypot(Math.sin(a),q*Math.cos(a));
+    var dx=215*Math.cos(a)*Math.sin(a)*(1-q*q)/h,dy=215*h+510*age*age;
+    c.save();c.globalAlpha=1-age/.38;c.beginPath();c.ellipse(dx,dy,6,8,0,0,tau);c.clip();c.drawImage(daylightArt,649,397,18,16,dx-6,dy-8,12,16);c.restore();
+  }
 }
 function drawBrain(t){
   if(!scene)return;
