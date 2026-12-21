@@ -1056,7 +1056,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-56";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-57";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2883,18 +2883,45 @@ function jewelMesh(i,back){
  
  return {rgba:dst,points:points,w:w,h:h};
 }
+// Unroll each closed band along the near face, then back along the far face.
+// Duplicate the first column so bilinear sampling stays continuous across the seam.
+function jewelLoop(front,rear){
+ var half=front.w,len=2*half,stride=len+1,h=front.h;
+ var pixels=new Uint8ClampedArray(stride*h*4);
+ for(var y=0;y<h;y++){
+   var row=y*stride*4;
+   for(var x=0;x<half;x++){
+     var src=(y*half+x)*4;
+     for(var ch=0;ch<4;ch++){
+       pixels[row+4*x+ch]=front.rgba[src+ch];
+       pixels[row+4*(len-1-x)+ch]=rear.rgba[src+ch];
+     }
+   }
+   for(var join=0;join<len;join+=half){
+     for(var d=0;d<24;d++){
+       var l=row+4*((join+len-d-1)%len),r=row+4*(join+d);
+       for(var k=0;k<3;k++){
+         var delta=.5*(pixels[r+k]-pixels[l+k])*(1-d/24);
+         pixels[l+k]+=delta;pixels[r+k]-=delta;
+       }
+     }
+   }
+   pixels.copyWithin(row+4*len,row,row+4);
+ }
+ return {faces:[front.points,rear.points],rgba:pixels,w:stride,h:h};
+}
 var goldRaster;
 function goldScene(c,t,level,glint){
  if(!goldRaster){var cv=document.createElement("canvas");cv.width=680;cv.height=584;var ctx=cv.getContext("2d");goldRaster={canvas:cv,ctx:ctx,px:ctx.createImageData(680,584)}}
- if(!goldMaps)goldMaps=[jewelMesh(0,0),jewelMesh(0,1),jewelMesh(1,0),jewelMesh(1,1)];
+ if(!goldMaps)goldMaps=[0,1].map(function(i){return jewelLoop(jewelMesh(i,0),jewelMesh(i,1))});
  var pi=Math.PI,tau=pi*2;
  function band(i,back){
-   var m=goldMaps[2*i+back],n=m.points.length-1;
+   var m=goldMaps[i],rails=m.faces[back],n=rails.length-1;
    var base=i?-.53:.61,tilt=Math.asin(i?.415:.392),speed=i?-tau/13:tau/10;
    var yaw=(i ? .173 : -.148)*(1-Math.cos(t*(i ? .69 : .54))),pitch=tilt+.082*Math.sin(t*(i ? .91 : .76))-.03;
    var ca=Math.cos(base),sa=Math.sin(base),cb=Math.cos(base+yaw),sb=Math.sin(base+yaw);
    // Recover the in-plane coordinates, rotate the ribbon and project each edge.
-   var pts=m.points.map(function(p,j){
+   var pts=rails.map(function(p,j){
      var u=pi*j/n,phase=(back?-u:u)-speed*t;
      var twist=.14*(Math.sin(phase*2)-Math.sin((back?-u:u)*2));
      var out=[];
@@ -2919,17 +2946,18 @@ function goldScene(c,t,level,glint){
        var u=(minX-ax)*du-(y-ay)*ex/det,v=(minX-ax)*dv+(y-ay)*dx/det;
        for(var x=minX;x<=maxX;x++,u+=du,v+=dv){
          if(u<-.001||v<-.001||u+v>1.001)continue;
-         var tx=u0+u*(u1-u0),ty=v0+v*(v1-v0),ix=tx|0,iy=ty|0,fx=tx-ix,fy=ty-iy;
+         var tx=u0+u*(u1-u0),ty=v0+v*(v1-v0),floorX=Math.floor(tx),ix=(floorX+2*(w-1))%(w-1),iy=ty|0,fx=tx-floorX,fy=ty-iy;
          var src=(ix+iy*w)*4,dst=(x+y*680)*4,row=w*4;
          for(var k=0;k<3;k++,src++,dst++)buf[dst]=(tex[src]+(tex[src+4]-tex[src])*fx)*(1-fy)+(tex[src+row]+(tex[src+row+4]-tex[src+row])*fx)*fy;
          buf[dst]=255;
        }
      }
    }
-   var prev=0;
+   // Advance along the full circumference, independent of the plane's tilt.
+   var start=-(speed*t/tau%1)*(w-1),span=(back?-1:1)*(w-1)/2,prev=start;
    for(var j=0;j<n;j++){
      var p=pts[j],q=pts[j+1],r=(j+1)/n;
-     var phase=r*pi*(back?-1:1),next=(w-2)*(r+.051*Math.sin(r*pi)*(Math.sin(phase-speed*t)-Math.sin(phase)));
+     var next=start+span*r;
      triangle(p[0],p[1],q[0],q[1],p[2],p[3],prev,next,0,h-2);
      triangle(q[2],q[3],p[2],p[3],q[0],q[1],next,prev,h-2,0);
      prev=next;
