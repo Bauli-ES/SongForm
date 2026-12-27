@@ -209,6 +209,7 @@ button:disabled{opacity:.4;cursor:default}
 .thumb{position:relative;width:44px;height:58px;border:1px solid var(--cy2);background:#fff center/cover no-repeat;flex:none}
 .thumb button{position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;border:1px solid var(--bad);background:#1a0808;color:var(--bad);font-size:11px;line-height:1;padding:0}
 .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+#workUndo{display:inline-grid;place-items:center;min-width:36px;min-height:34px;padding:5px 9px}#workUndo:disabled{opacity:.42;cursor:default}
 .bar label{color:var(--dim);font-size:12px}
 .bar select{width:auto;padding:5px 6px}
 .bar .sp{flex:1}
@@ -233,6 +234,7 @@ button:disabled{opacity:.4;cursor:default}
       </div>
       <div class="bar">
         <span class="eyebrow">작업대</span>
+        <button type="button" class="btn" id="workUndo" title="실행 취소 (⌘Z / Ctrl+Z)" aria-label="실행 취소" aria-keyshortcuts="Meta+Z Control+Z" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v2"/></svg></button>
         <label for="selPaper">종이</label><select class="field" id="selPaper"><option value="a3">A3</option><option value="b4">B4</option><option value="a4">A4</option></select>
         <select class="field" id="selOrient" aria-label="종이 방향"><option value="l">가로</option><option value="p">세로</option></select>
         <button class="btn ghost" id="pgPrev" type="button" aria-label="이전 페이지">‹</button><span class="tag" id="pgLabel">PAGE 1 / 1</span><button class="btn ghost" id="pgNext" type="button" aria-label="다음 페이지">›</button>
@@ -1056,7 +1058,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-57";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-58";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1099,7 +1101,70 @@ function log(m){
 }
 
 /* ---------- 저장 (이 브라우저 안): 글은 localStorage, 악보 그림과 보관함은 IndexedDB ---------- */
-function persist(){try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}gdTouch()}
+// Work history holds document data only. Keep original and baked images alive
+// while an entry references them, independently of library copies.
+var workKeys="songs name svc date leader per cols paper orient pw fit".split(" ");
+var loadingShelf=false, workPast=[], workCurrent, workLinks=new Map(), retired=new Set();
+var typingField=null, typingTime=0, workInput=null;
+var workButton=$("workUndo");
+function workSnapshot(){
+  var data={}, ids=new Set();
+  workKeys.forEach(function(k){data[k]=state[k]});
+  state.songs.forEach(function(s){
+    workLinks.set(s.id,{libId:s.libId,noLib:s.noLib});
+    s.images.forEach(function(r){ids.add(r.id);if(r.orig)ids.add(r.orig)});
+  });
+  return {json:JSON.stringify(data,function(k,v){return k==="libId"||k==="noLib"?undefined:v}),sel:state.sel,page:pi,ids:ids};
+}
+function collectWorkImages(){
+  retired.forEach(function(id){
+    if(workCurrent.ids.has(id)){retired.delete(id);return}
+    if(workPast.some(function(entry){return entry.ids.has(id)}))return;
+    retired.delete(id);
+    if(imgs[id]){URL.revokeObjectURL(imgs[id].src);delete imgs[id]}
+    idb("img","readwrite",function(st){return st.delete(id)});
+  });
+}
+function recordWork(){
+  if(loadingShelf)return;
+  var next=workSnapshot(), now=Date.now();
+  if(workCurrent&&next.json!==workCurrent.json){
+    if(!workInput||typingField!==workInput||now-typingTime>850)workPast.push(workCurrent);
+    if(workPast.length>50)workPast.shift();
+    typingField=workInput;typingTime=now;
+    workCurrent.ids.forEach(function(id){if(!next.ids.has(id))retired.add(id)});
+  }
+  workCurrent=next;workButton.disabled=!workPast.length;
+  collectWorkImages();
+}
+window.addEventListener("pagehide",function(e){
+  if(!e.persisted&&workCurrent){workPast=[];collectWorkImages()}
+});
+document.addEventListener("input",function(e){
+  if(!e.target.matches("#songs input:not([type=file]),#songs textarea,input[data-meta],#docName"))return;
+  workInput=e.target;queueMicrotask(function(){workInput=null});
+},true);
+document.addEventListener("focusout",function(){typingField=null},true);
+function undoWork(){
+  if(loadingShelf||!workPast.length)return;
+  var priorFocus=document.activeElement;
+  var entry=workPast.pop(), data=JSON.parse(entry.json);
+  workCurrent.ids.forEach(function(id){if(!entry.ids.has(id))retired.add(id)});
+  data.songs.forEach(function(s){Object.assign(s,workLinks.get(s.id))});
+  Object.assign(state,data);state.sel=entry.sel;pi=entry.page;
+  workCurrent=entry;typingField=null;workInput=null;
+  undo=null;$("btnUndo").hidden=true;
+  syncInputs();buildSongs();changed();render();log("작업대 실행 취소");
+  if(priorFocus&&priorFocus.id&&priorFocus.matches("input,textarea")&&$(priorFocus.id))$(priorFocus.id).focus({preventScroll:true});
+}
+workButton.addEventListener("click",undoWork);
+document.addEventListener("keydown",function(e){
+  if((pop||view)!=="work"||document.querySelector("dialog[open]")||e.isComposing||e.defaultPrevented)return;
+  if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey||(e.code!=="KeyZ"&&e.key.toLowerCase()!=="z"))return;
+  if(e.target.isContentEditable||e.target.matches("input,textarea")&&!e.target.matches("#songs [data-f],input[data-meta],#docName"))return;
+  e.preventDefault();undoWork();
+});
+function persist(){recordWork();try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}gdTouch()}
 var dbP=new Promise(function(res){try{
   var r=indexedDB.open("sf-conti",2);
   r.onupgradeneeded=function(){var db=r.result;if(!db.objectStoreNames.contains("img"))db.createObjectStore("img");if(!db.objectStoreNames.contains("lib"))db.createObjectStore("lib")};
@@ -1475,8 +1540,7 @@ function fixSong(s){
       if(!b){res(rec);return}
       var id=uid();loadImg(b).then(function(im){if(!im){res(rec);return}
         imgs[id]=im;idb("img","readwrite",function(st){return st.put(b,id)});
-        if(rec.orig)idb("img","readwrite",function(st){return st.delete(rec.id)});          // 이미 Fix 했던 그림 위에 또 새긴 경우: 중간 그림만 버리고 원본은 남긴다
-        delete imgs[rec.id];res({id:id,marks:[],chords:rec.chords||[],orig:rec.orig||rec.id,baked:(rec.baked||[]).concat(clone(rec.marks))})});
+        res({id:id,marks:[],chords:rec.chords||[],orig:rec.orig||rec.id,baked:(rec.baked||[]).concat(clone(rec.marks))})});
     },"image/jpeg",.93)});
   })).then(function(list){
     s.images=s.images.map(function(r){var i=L.indexOf(r);return i<0?r:list[i]});delete s.noLib;
@@ -1490,7 +1554,7 @@ function unfixSong(s){
     if(!r.orig)return r;
     return idb("img","readonly",function(st){return st.get(r.orig)}).then(function(b){return b?loadImg(b):null}).then(function(im){
       if(!im)return r;
-      imgs[r.orig]=im;idb("img","readwrite",function(st){return st.delete(r.id)});delete imgs[r.id];
+      imgs[r.orig]=im;
       return {id:r.orig,marks:(r.baked||[]).concat(r.marks||[]),chords:r.chords||[]};
     });
   })).then(function(list){
@@ -1661,8 +1725,8 @@ songsEl.addEventListener("click",function(e){
   if(a==="bk"){backForm(s);return}
   if(a==="up"&&i>0){state.songs.splice(i,1);state.songs.splice(i-1,0,s)}
   else if(a==="down"&&i<state.songs.length-1){state.songs.splice(i,1);state.songs.splice(i+1,0,s)}
-  else if(a==="del"){state.songs.splice(i,1);s.images.forEach(function(r){idb("img","readwrite",function(st){return st.delete(r.id)});if(r.orig)idb("img","readwrite",function(st){return st.delete(r.orig)});delete imgs[r.id]});log("곡 삭제"+(s.title?" · "+s.title:"")+" (보관함에는 남아요)")}
-  else if(a==="rm"){var id=b.dataset.img;s.images.forEach(function(r){if(r.id===id&&r.orig)idb("img","readwrite",function(st){return st.delete(r.orig)})});s.images=s.images.filter(function(r){return r.id!==id});delete imgs[id];idb("img","readwrite",function(st){return st.delete(id)});log("악보 1장 뺌")}
+  else if(a==="del"){state.songs.splice(i,1);log("곡 삭제"+(s.title?" · "+s.title:"")+" (보관함에는 남아요)")}
+  else if(a==="rm"){s.images=s.images.filter(function(r){return r.id!==b.dataset.img});log("악보 1장 뺌")}
   else if(a==="clr"){s.images.forEach(function(r){r.marks=[]});log("아직 새기지 않은 구간 지움")}
   else return;
   pi=pageOf(state.sel);touch();
@@ -1974,14 +2038,16 @@ $("histList").addEventListener("click",function(e){
   var b=e.target.closest("[data-hist]");if(b){histOpen=histOpen===b.dataset.hist?null:b.dataset.hist;renderHist()}
 });
 function shelfLoad(e){
-  state.songs.forEach(function(s){s.images.forEach(function(r){idb("img","readwrite",function(st){return st.delete(r.id)});if(r.orig)idb("img","readwrite",function(st){return st.delete(r.orig)});delete imgs[r.id]})});
+  loadingShelf=true;workButton.disabled=true;
   var pd=dparts(e.date);if(pd&&/^\d+월_\d+일_SF$/.test(state.name||""))state.name=pd.m+"월_"+pd.d+"일_SF";
   state.songs=[];state.pw={};state.date=e.date;state.svc=e.svc;state.leader=e.leader;state.notice="";state.note=e.note||"";state.sermon=e.sermon||"";
   return e.songs.reduce(function(p,o){return p.then(function(){
     var rec=findLib(o.title), fill=function(){var s=state.songs[state.songs.length-1];s.title=o.title;s.form=o.form||"";s.from=o.from;s.to=o.to;s.yt=o.yt||"";s.ver=o.ver||""};
     if(rec)return libInsert(rec).then(fill,function(){newSong({});fill()});
     newSong({});fill();
-  })},Promise.resolve()).then(function(){syncInputs();touch();renderConti(true);log("서재에서 불러옴 · "+(dShort(e.date)||"")+" "+(e.svc||"콘티"))});
+  })},Promise.resolve()).then(function(){syncInputs();touch();renderConti(true);log("서재에서 불러옴 · "+(dShort(e.date)||"")+" "+(e.svc||"콘티"))}).finally(function(){
+    loadingShelf=false;workPast=[];recordWork();workPast=[];collectWorkImages();workButton.disabled=true;
+  });
 }
 $("shelfSearch").addEventListener("input",renderShelf);
 $("shelfList").addEventListener("click",function(ev){
@@ -2822,7 +2888,7 @@ daylightArt.onload=function(){
 };
 // Paired outer/inner rails, measured in the artwork's 640 x 480 crop.
 // Each half runs left to right. The two ends are shared by both faces.
-var goldImage=new Image(),goldMaps;
+var goldImage=new Image();
 function goldTiles(){
  var list=[
  ["work",225,260,.116,228,214],["lib",194,493,.025,232,217],["conti",225,731,-.065,233,218],
@@ -2836,146 +2902,125 @@ function goldTiles(){
  });
 }
 var jewelReady=false;
-goldImage.onload=function(){goldMaps=null;goldTiles();jewelReady=true;if(gold()&&view==="home")frame()};
-var jewelRails=[
- [
- [[21,126,88,100],[30,174,103,146],[66,227,155,194],[124,278,213,244],[194,325,278,295],[281,382,351,340],[367,422,421,370],[439,448,481,388],[488,462,515,390],[531,449,525,380],[577,403,525,365],[594,358,521,346]],
- [[21,126,88,100],[31,83,100,85],[75,34,116,79],[114,12,147,80],[166,14,195,90],[232,33,254,112],[308,67,314,140],[392,115,376,178],[465,173,431,225],[535,255,482,273],[578,311,506,312],[594,358,521,346]]
- ],[
- [[20,350,88,333],[30,394,100,363],[59,429,127,375],[107,440,160,373],[165,433,210,362],[245,404,273,339],[332,364,343,303],[410,320,410,256],[491,267,476,203],[560,207,517,156],[611,153,533,141],[623,103,538,135]],
- [[20,350,88,333],[30,313,87,306],[66,265,105,273],[116,214,151,238],[176,169,205,194],[257,119,266,164],[336,80,332,133],[413,52,397,114],[482,35,456,108],[542,32,496,111],[606,55,527,122],[623,103,539,142]]
- ]];
-function jewelMesh(i,back){
- var rails=jewelRails[i][back],n=96,w=n*6,h=112,points=[];
- function point(u){
-   var a=Math.min(rails.length-2,Math.floor(u)),s=u-a;
-   return rails[a].map(function(v,k){
-     var b=rails[a+1][k],p=a?rails[a-1][k]:2*v-b,q=a+2<rails.length?rails[a+2][k]:2*b-v;
-     return v+.5*s*(b-p+s*(2*p-5*v+4*b-q+s*(3*(v-b)+q-p)));
-   });
- }
- var map=document.createElement("canvas");map.width=w;map.height=h;
- var g=map.getContext("2d"),src=document.createElement("canvas");src.width=640;src.height=480;
- var ctx=src.getContext("2d",{willReadFrequently:true});ctx.drawImage(goldImage,440,220,640,480,0,0,640,480);
- var rgb=ctx.getImageData(0,0,640,480).data,px=g.createImageData(w,h),dst=px.data;
- for(var j=0;j<=n;j++)points.push(point(j*(rails.length-1)/n));
- for(var x=0;x<w;x++){
-   var a=point((x+.5)*(rails.length-1)/w);
-   for(var y=0;y<h;y++){
-     var v=.025+.95*y/h,xx=a[0]+(a[2]-a[0])*v,yy=a[1]+(a[3]-a[1])*v;
-     var ix=xx|0,iy=yy|0,dx=xx-ix,dy=yy-iy,idx=4*(iy*640+ix),o=(y*w+x)*4;
-     for(var k=0;k<3;k++,idx++)dst[o+k]=((1-dx)*rgb[idx]+dx*rgb[idx+4])*(1-dy)+((1-dx)*rgb[idx+2560]+dx*rgb[idx+2564])*dy;
-     dst[o+3]=255;
-   }
- }
- // Fill occluded sections of each ribbon from neighboring uninterrupted reflections.
- var gaps=back?(i?[[1.6,7.05]]:[[4.75,9.4]]):(i?[[3.75,7.4]]:[]);
- gaps.forEach(function(pair){
-   var lo=Math.floor(pair[0]*w/11),hi=Math.ceil(pair[1]*w/11);
-   for(var x=lo;x<=hi;x++){
-     var v=(x-lo)/(hi-lo),d=Math.round(13*Math.sin(v*Math.PI));
-     for(var y=0;y<h;y++)for(var k=0;k<3;k++){
-       var row=y*w*4+k;
-       dst[row+4*x]=dst[row+4*(lo-d)]*(1-v)+dst[row+4*(hi+d)]*v;
-     }
-   }
- });
- 
- return {rgba:dst,points:points,w:w,h:h};
+goldImage.onload=function(){goldTiles();jewelReady=true;if(gold()&&view==="home")frame()};
+// Orbit 13. Project three independently rolling tapered ribbons into one
+// depth buffer so tips, ball ends and the central lens occlude one another.
+var orbitSurface;
+function makeOrbit(){
+  const canvas=document.createElement("canvas"), W=960,H=768,K=1.5;
+  canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext("2d"), frame=ctx.createImageData(W,H), pixels=frame.data;
+  const depth=new Float32Array(W*H), {sin,cos,sqrt,PI,abs,min,max,exp}=Math;
+  const sat=x=>min(1,max(0,x)),smooth=x=>(x=sat(x),x*x*(3-2*x));
+  const box=(x,a,b,s)=>smooth((x-a)/s+.5)*smooth((b-x)/s+.5);
+  const tone=x=>min(255,272*sqrt(x/(1+x)));
+  // Reflected warm studio walls, window mullions and narrow white light strips.
+  function metal(x,y,z,silver){
+    const a=2*x*z,b=2*y*z,d=2*z*z-1,h=b+.19*a-.14*d;
+    let light=(.048+1.32*box(h,-1.3,-.21,.27)+.83*box(h,.23,1.3,.33))*(1-.89*box(d-.21*a,-.26,.64,.13));
+    light+=.49*box(h,.05,.14,.09)+.38*box(h,-.67,-.60,.05);
+    const win=box(-a,.44,1.32,.10)*box(b,-.86,.58,.13)*(1-.94*box(d+.12*b,.03,.10,.034));
+    const soft=win*3.8+box(a-.24*d,.49,.58,.07)*box(b,-.85,.59,.16)*8+4.3*box(h,-.42,-.36,.05)+3*box(h,.64,.78,.14)+32*Math.pow(max(0,-.65*a-.65*b+.393*d),100);
+    const rim=(1-sat(z))**4*1.6, l=light+.85*soft;
+    return [tone((silver?1.27:1.87)*l+.15*soft+rim),tone((silver?1.19:.69)*l+.15*soft+.89*rim),tone((silver?1.2:.135)*l+.15*soft+.69*rim)];
+  }
+  // Cache the studio reflections by surface normal across animation frames.
+  const colors=new Uint8ClampedArray(256*256*3);
+  function sample(nx,ny,nz,out,offset,silver){
+    const sign=nz<0?-1:1;
+    const x=Math.round(127+126*nx*sign),y=Math.round(127+126*ny*sign);
+    const index=(x+256*y)*3,bank=silver?silverColors:colors;
+    if(!bank[index]){
+      const a=(x-127)/126,b=(y-127)/126;
+      bank.set(metal(a,b,sqrt(max(0,1-a*a-b*b)),silver),index);
+    }
+    out[offset]=bank[index];out[offset+1]=bank[index+1];out[offset+2]=bank[index+2];
+  }
+  const silverColors=new Uint8ClampedArray(colors.length);
+  function triangle(A,B,C){
+    const dx=B[0]-A[0],dy=B[1]-A[1],ex=C[0]-A[0],ey=C[1]-A[1],det=dx*ey-dy*ex;
+    if(abs(det)<.0001)return;
+    const l=max(0,min(A[0],B[0],C[0])|0),r=min(W-1,max(A[0],B[0],C[0])|0);
+    const top=max(0,min(A[1],B[1],C[1])|0),bot=min(H-1,max(A[1],B[1],C[1])|0);
+    const du=ey/det,dv=-dy/det;
+    for(let y=top;y<=bot;y++){
+      let u=(l-A[0])*du-(y-A[1])*ex/det,v=(l-A[0])*dv+(y-A[1])*dx/det;
+      for(let x=l;x<=r;x++,u+=du,v+=dv){
+        if(u<-.0001||v<-.0001||u+v>1.0001)continue;
+        const w=1-u-v,p=y*W+x,z=w*A[2]+u*B[2]+v*C[2];
+        if(z<=depth[p])continue;
+        depth[p]=z;
+        for(let k=0;k<3;k++)pixels[p*4+k]=w*A[k+3]+u*B[k+3]+v*C[k+3];
+        pixels[p*4+3]=255;
+      }
+    }
+  }
+  const N=40,M=136,rows=Array.from({length:2},()=>Array.from({length:N+1},()=>new Float32Array(6)));
+  function band(id,a,q,turn,roll){
+    const ca=cos(a),sa=sin(a),f=sqrt(1-q*q),R=286-46*id,span=[3.83,4.06,3.6][id];
+    for(let i=0;i<=M;i++){
+      const s=i/M,u=turn+s*span,co=cos(u),si=sin(u);
+      const rx=ca*co-sa*q*si,ry=sa*co+ca*q*si,rz=f*si,cx=sa*f,cy=-ca*f;
+      if(!i)ball(rx*R,ry*R,rz*R,21);
+      const twist=.55+roll*(id===1?-1:1)+id*2+s*1.5,ct=cos(twist),st=sin(twist);
+      const width=(.43+.84*sin(PI*s))*(1-s*s*s),w=19.8*width+.045,h=11.2*width+.04;
+      const row=rows[i%2],prev=rows[1-i%2];
+      for(let j=0;j<=N;j++){
+        const v=2*PI*j/N,cv=cos(v),sv=sin(v);
+        const ar=R+w*cv*ct-h*sv*st,ac=w*cv*st+h*sv*ct;
+        const nr=cv*ct/w-sv*st/h,nc=cv*st/w+sv*ct/h,len=sqrt(nr*nr+nc*nc);
+        const z=rz*ar+q*ac,pr=K*3400/(3400-z),p=row[j];
+        p[0]=W/2+(rx*ar+cx*ac)*pr;p[1]=H/2+(ry*ar+cy*ac)*pr;p[2]=z;
+        sample((rx*nr+cx*nc)/len,(ry*nr+cy*nc)/len,(rz*nr+q*nc)/len,p,3,false);
+        if(i&&j){triangle(prev[j-1],row[j-1],p);triangle(prev[j-1],p,prev[j])}
+      }
+    }
+  }
+  function ball(x,y,z,r){
+    const scale=K*3400/(3400-z),cx=W/2+x*scale,cy=H/2+y*scale,R=r*scale;
+    for(let j=max(0,Math.floor(cy-R));j<=min(H-1,cy+R);j++)for(let i=Math.floor(cx-R);i<=cx+R;i++){
+      const a=(i-cx)/R,b=(j-cy)/R,d=1-a*a-b*b;if(d<0)continue;
+      const nz=sqrt(d),p=j*W+i;if(depth[p]>=z+r*nz)continue;
+      depth[p]=z+r*nz;sample(a,b,nz,pixels,4*p,true);pixels[4*p+3]=255;
+    }
+  }
+  const lens=document.createElement("canvas");lens.width=lens.height=276;
+  const lc=lens.getContext("2d"),glass=lc.createImageData(276,276);
+  for(let y=0;y<276;y++)for(let x=0;x<276;x++){
+    const a=(x-138)/136.5,b=(y-138)/136.5,r=a*a+b*b;if(r>1)continue;
+    const ref=metal(a,b,sqrt(1-r),true),mix=.085+.78*r*r*r;
+    const glint=.64*exp(-(((r-.885)/.032)**2))+.45*exp(-(((r-.99)/.014)**2))+.28*smooth((ref[0]-233)/20);
+    const p=4*(276*y+x);
+    for(let j=0;j<3;j++){
+      const base=[190,160,143][j]+[49,58,65][j]*(.45+.55*b);
+      glass.data[p+j]=(base*(1-mix)+ref[j]*mix)*(1-glint)+255*glint;
+    }
+    glass.data[p+3]=255;
+  }
+  lc.putImageData(glass,0,0);
+  return function(c,time,level,glint){
+    const t=time*PI/8;
+    depth.fill(-1000);pixels.fill(0);
+    for(let y=-136;y<=136;y++){
+      const p=(H/2+y)*W+W/2,w=Math.floor(sqrt(136.5**2-y*y));depth.fill(0,p-w,p+w+1);
+    }
+    band(0,.12+.26*sin(t),.46+.115*sin(2*t),.59+t,t);
+    band(1,-.53+.20*sin(2*t),.38+.13*sin(t),-.17-t,t);
+    band(2,-1.04+.16*sin(t),.49+.09*sin(2*t),-.49+2*t,t);
+    ctx.putImageData(frame,0,0);
+    c.drawImage(lens,-92,-92,184,184);
+    c.save();c.translate(-32*cos(t),-26+12*sin(t));
+    c.fillStyle="#fffef6";c.shadowColor="#ffda92";c.shadowBlur=7;
+    c.beginPath();c.moveTo(-26,0);
+    c.quadraticCurveTo(-1,-1,0,-26);c.quadraticCurveTo(1,-1,26,0);c.quadraticCurveTo(1,1,0,26);c.quadraticCurveTo(-1,1,-26,0);
+    c.fill();c.restore();
+    c.save();c.globalCompositeOperation="screen";glint(-32*cos(t),-26+12*sin(t),63,.72+.25*level);c.restore();
+    c.drawImage(canvas,-320,-256,640,512);
+  };
 }
-// Unroll each closed band along the near face, then back along the far face.
-// Duplicate the first column so bilinear sampling stays continuous across the seam.
-function jewelLoop(front,rear){
- var half=front.w,len=2*half,stride=len+1,h=front.h;
- var pixels=new Uint8ClampedArray(stride*h*4);
- for(var y=0;y<h;y++){
-   var row=y*stride*4;
-   for(var x=0;x<half;x++){
-     var src=(y*half+x)*4;
-     for(var ch=0;ch<4;ch++){
-       pixels[row+4*x+ch]=front.rgba[src+ch];
-       pixels[row+4*(len-1-x)+ch]=rear.rgba[src+ch];
-     }
-   }
-   for(var join=0;join<len;join+=half){
-     for(var d=0;d<24;d++){
-       var l=row+4*((join+len-d-1)%len),r=row+4*(join+d);
-       for(var k=0;k<3;k++){
-         var delta=.5*(pixels[r+k]-pixels[l+k])*(1-d/24);
-         pixels[l+k]+=delta;pixels[r+k]-=delta;
-       }
-     }
-   }
-   pixels.copyWithin(row+4*len,row,row+4);
- }
- return {faces:[front.points,rear.points],rgba:pixels,w:stride,h:h};
-}
-var goldRaster;
 function goldScene(c,t,level,glint){
- if(!goldRaster){var cv=document.createElement("canvas");cv.width=680;cv.height=584;var ctx=cv.getContext("2d");goldRaster={canvas:cv,ctx:ctx,px:ctx.createImageData(680,584)}}
- if(!goldMaps)goldMaps=[0,1].map(function(i){return jewelLoop(jewelMesh(i,0),jewelMesh(i,1))});
- var pi=Math.PI,tau=pi*2;
- function band(i,back){
-   var m=goldMaps[i],rails=m.faces[back],n=rails.length-1;
-   var base=i?-.53:.61,tilt=Math.asin(i?.415:.392),speed=i?-tau/13:tau/10;
-   var yaw=(i ? .173 : -.148)*(1-Math.cos(t*(i ? .69 : .54))),pitch=tilt+.082*Math.sin(t*(i ? .91 : .76))-.03;
-   var ca=Math.cos(base),sa=Math.sin(base),cb=Math.cos(base+yaw),sb=Math.sin(base+yaw);
-   // Recover the in-plane coordinates, rotate the ribbon and project each edge.
-   var pts=rails.map(function(p,j){
-     var u=pi*j/n,phase=(back?-u:u)-speed*t;
-     var twist=.14*(Math.sin(phase*2)-Math.sin((back?-u:u)*2));
-     var out=[];
-     for(var side=0;side<4;side+=2){
-       var x=p[side]-322+(p[side]-p[2-side])*twist*.5,y=p[side+1]-234+(p[side+1]-p[3-side])*twist*.5;
-       var a=ca*x+sa*y,b=(ca*y-sa*x)/Math.sin(tilt);
-       out.push(a*cb-b*sb*Math.sin(pitch),a*sb+b*cb*Math.sin(pitch));
-     }
-     return out;
-   });
-   // Project texture coordinates onto the two triangles of each ribbon panel.
-   var surface=goldRaster,buf=surface.px.data,tex=m.rgba,w=m.w,h=m.h;
-   buf.fill(0);
-   function triangle(ax,ay,bx,by,cx,cy,u0,u1,v0,v1){
-     ax+=340;ay+=292;bx+=340;by+=292;cx+=340;cy+=292;
-     var minX=Math.max(0,Math.floor(Math.min(ax,bx,cx))),maxX=Math.min(679,Math.ceil(Math.max(ax,bx,cx)));
-     var minY=Math.max(0,Math.floor(Math.min(ay,by,cy))),maxY=Math.min(583,Math.ceil(Math.max(ay,by,cy)));
-     var dx=bx-ax,dy=by-ay,ex=cx-ax,ey=cy-ay,det=dx*ey-dy*ex;
-     if(Math.abs(det)<.01)return;
-     var du=ey/det,dv=-dy/det;
-     for(var y=minY;y<=maxY;y++){
-       var u=(minX-ax)*du-(y-ay)*ex/det,v=(minX-ax)*dv+(y-ay)*dx/det;
-       for(var x=minX;x<=maxX;x++,u+=du,v+=dv){
-         if(u<-.001||v<-.001||u+v>1.001)continue;
-         var tx=u0+u*(u1-u0),ty=v0+v*(v1-v0),floorX=Math.floor(tx),ix=(floorX+2*(w-1))%(w-1),iy=ty|0,fx=tx-floorX,fy=ty-iy;
-         var src=(ix+iy*w)*4,dst=(x+y*680)*4,row=w*4;
-         for(var k=0;k<3;k++,src++,dst++)buf[dst]=(tex[src]+(tex[src+4]-tex[src])*fx)*(1-fy)+(tex[src+row]+(tex[src+row+4]-tex[src+row])*fx)*fy;
-         buf[dst]=255;
-       }
-     }
-   }
-   // Advance along the full circumference, independent of the plane's tilt.
-   var start=-(speed*t/tau%1)*(w-1),span=(back?-1:1)*(w-1)/2,prev=start;
-   for(var j=0;j<n;j++){
-     var p=pts[j],q=pts[j+1],r=(j+1)/n;
-     var next=start+span*r;
-     triangle(p[0],p[1],q[0],q[1],p[2],p[3],prev,next,0,h-2);
-     triangle(q[2],q[3],p[2],p[3],q[0],q[1],next,prev,h-2,0);
-     prev=next;
-   }
-   surface.ctx.putImageData(surface.px,0,0);c.drawImage(surface.canvas,-340,-292);
-   c.save();
-   for(var side=0;side<4;side+=2){
-     c.beginPath();pts.forEach(function(a){c.lineTo(a[side],a[side+1])});c.strokeStyle=side?"#fff7e6":"#884d1aab";c.lineWidth=1.6;c.stroke();
-   }
-   c.globalCompositeOperation="screen";
-   var u=((t*speed/pi)%1+1)%1;if(back)u=1-u;
-   var a=pts[Math.floor(u*n)];glint((a[0]+a[2])/2,(a[1]+a[3])/2,75,.65*Math.sin(pi*u));c.restore();
- }
- band(0,1);band(1,1);
- c.save();c.rotate(.085*Math.sin(t*.92));c.beginPath();c.ellipse(0,-19,120,108,0,0,tau);c.clip();
- c.drawImage(goldImage,647,320,241,220,-120,-129,241,220);c.restore();
- c.save();c.globalCompositeOperation="screen";glint(-42+22*Math.sin(t),-48,80,.2+level*.6);c.restore();
- band(1,0);band(0,0);
+  if(!orbitSurface)orbitSurface=makeOrbit();
+  orbitSurface(c,t,level,glint);
 }
 function softHome(c,x,y,s,t,level){
   var gilded=gold();
@@ -3374,11 +3419,12 @@ if(SOLO){
 function start(d){
   var saved=null;try{saved=JSON.parse(localStorage.getItem(LS))}catch(e){}
   state=migrate((d&&d.songs)?d:(saved&&saved.songs?saved:defaults()));
+  recordWork();
   syncInputs();buildSongs();render();setView("home");log(NAME()+" 준비 완료");
   say(SOLO?"패널을 눌러 열거나 적어 주세요. “보관함 열어줘”, “곡 추가해줘”, “1번 곡 A키로 바꿔줘”, “PDF 저장해줘”.":"패널을 눌러 열거나, 아래에 적어서 부탁해 주세요. 서랍 열기, 곡 추가, 송폼 수정, 키 변환, PDF 저장을 대신 해 드려요.");
   var ids=[];state.songs.forEach(function(s){s.images.forEach(function(r){ids.push(r.id)})});
   Promise.all(ids.map(function(id){return idb("img","readonly",function(st){return st.get(id)}).then(function(b){return b?loadImg(b):null}).then(function(im){if(im)imgs[id]=im})})).then(function(){
-    state.songs.forEach(function(s){s.images=live(s)});buildSongs();render();
+    state.songs.forEach(function(s){s.images=live(s)});workCurrent=workSnapshot();buildSongs();render();
     return idb("lib","readonly",function(st){return st.getAll()});
   }).then(function(all){lib=(all||[]).sort(function(a,b){return (b.saved||0)-(a.saved||0)});lib.forEach(function(r){libSig[r.id]=JSON.stringify(r)});libChanged();libSchedule()});
   if(document.fonts&&document.fonts.load)Promise.all([document.fonts.load('400 30px "Noto Sans KR"',"송폼"),document.fonts.load('700 30px "Noto Sans KR"',"송폼")]).then(render,function(){});
