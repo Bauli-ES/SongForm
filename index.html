@@ -452,7 +452,9 @@ select.field:hover{border-color:var(--cy2)}.song select{width:74px}.lcard select
         <div class="sb">
         <div class="sr"><label class="lb" for="wake">부르는 이름<small>쉼표로 여러 개. 예: Javis, 자비스</small></label><div class="ct"><input class="field" id="wake" autocomplete="off" maxlength="40"></div></div>
         <div class="sr"><label class="lb" for="optVoice">목소리로 대답하기</label><div class="ct"><input class="sw" type="checkbox" id="optVoice"></div></div>
-        <div class="sr" id="rowClap"><label class="lb" for="optClap">손뼉 두 번으로 부르기<small>손뼉을 짝짝 치거나 “헤이 이름”으로 부르면 깨어나서, 그 뒤로는 말하는 대로 계속 들어요. “쉬어”라고 하거나 한동안 조용하면 다시 기다려요</small></label><div class="ct"><input class="sw" type="checkbox" id="optClap"></div></div>
+        <div class="sr" id="rowVoiceSel" hidden><label class="lb" for="selVoice">목소리 고르기<small>이 기기와 브라우저에 들어 있는 한국어 목소리예요</small></label><div class="ct" style="display:flex;gap:6px"><select class="field" id="selVoice"></select><button class="btn" type="button" id="btnVoiceTry">들어 보기</button></div></div>
+        <div class="sr" id="rowVoicePitch" hidden><label class="lb" for="selPitch">목소리 높낮이</label><div class="ct"><select class="field" id="selPitch"><option value="0.8">낮게</option><option value="1">보통</option><option value="1.2">조금 높게</option><option value="1.4">높게</option></select></div></div>
+        <div class="sr" id="rowClap"><label class="lb" for="optClap">손뼉 두 번으로 부르기<small>평소에는 아무 반응 없이 있다가, 손뼉을 짝짝 치거나 “헤이 이름”으로 부르면 깨어나요. 그 뒤로는 말하는 대로 듣고, “이제 그만”이라고 하면 평소 상태로 돌아가요</small></label><div class="ct"><input class="sw" type="checkbox" id="optClap"></div></div>
         <div class="sr" id="rowClapS"><label class="lb" for="selClap">손뼉 알아듣는 정도<small>잘 안 깨어나면 “민감하게”, 다른 소리에 깨어나면 “둔하게”</small></label><div class="ct"><select class="field" id="selClap"><option value="0">민감하게</option><option value="1">보통</option><option value="2">둔하게</option></select></div></div>
         <div class="sr" id="rowClapM" style="display:block"><span class="lb">지금 마이크로 들어오는 소리<small id="clapInfo">꺼져 있어요.</small></span><div style="height:8px;margin-top:8px;border-radius:4px;background:rgba(128,128,128,.25);overflow:hidden"><i id="clapBar" style="display:block;height:100%;width:0;background:var(--cy);transition:width .12s"></i></div></div>
         <div class="sr"><label class="lb" for="optAuto">열자마자 듣고 있기<small>“헤이 이름”이라고 부르면 깨어나요. 부르기 전의 말은 흘려들어요</small></label><div class="ct"><input class="sw" type="checkbox" id="optAuto"></div></div>
@@ -1092,7 +1094,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-66";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-67";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2195,7 +2197,7 @@ function syncInputs(){
   $("optStk").value=state.stk;$("stkV").textContent=state.stk+"PT";$("optMargin").value=state.margin;$("marginV").textContent=state.margin+"MM";
   syncMeta();$("mDraft").value=state.draft;$("optHead").checked=!!state.head;$("optCHead").checked=!!state.cHead;
   xchipsShow();if(window.__palette)window.__palette();
-  $("wake").value=state.wake;$("notes").value=state.notes.join("\n");$("optVoice").checked=!!state.voice;$("optWake").checked=!!state.needWake;$("selPer").value=state.per;$("selCols").value=state.cols;$("selFit").value=state.fit;
+  $("wake").value=state.wake;$("notes").value=state.notes.join("\n");$("optVoice").checked=!!state.voice;voiceFill();$("optWake").checked=!!state.needWake;$("selPer").value=state.per;$("selCols").value=state.cols;$("selFit").value=state.fit;
   $("trFrom").innerHTML=opts(state.tr.from);$("trTo").innerHTML=opts(state.tr.to);$("trIn").value=state.tr.text;runTr();coreInfo();
 }
 $("docName").addEventListener("input",function(e){state.name=e.target.value;persist();syncHud()});
@@ -2224,6 +2226,10 @@ $("notes").addEventListener("change",function(e){state.notes=e.target.value.spli
 function xchipsShow(){$("optXchips").value=xchips().join(", ");$("xchipsNow").textContent=xchips().length?"지금 더한 버튼: "+xchips().join(" · "):"아직 더한 버튼이 없어요."}
 $("optXchips").addEventListener("change",function(e){state.xchips=parseChips(e.target.value);persist();xchipsShow();window.__palette();buildSongs();toast(state.xchips.length?"버튼 "+state.xchips.length+"개를 더했어요.":"더한 버튼을 지웠어요.")});
 $("optWake").addEventListener("change",function(e){state.needWake=e.target.checked;persist();coreInfo()});
+function voiceTry(){if(tts){try{tts.stop()}catch(_){}voxStart("안녕하세요. 이 목소리로 대답할게요.");tts.speak("안녕하세요. 이 목소리로 대답할게요.").then(voxStop,voxStop)}}
+$("selVoice").addEventListener("change",function(e){state.voiceName=e.target.value;persist();voiceTry()});
+$("selPitch").addEventListener("change",function(e){state.voicePitch=+e.target.value||1;persist();voiceTry()});
+$("btnVoiceTry").addEventListener("click",voiceTry);
 $("optVoice").addEventListener("change",function(e){state.voice=e.target.checked;persist();coreInfo();if(!state.voice&&tts){try{tts.stop()}catch(_){}}});
 $("trIn").addEventListener("input",function(e){state.tr.text=e.target.value;runTr();persist()});
 $("trFrom").addEventListener("change",function(e){state.tr.from=e.target.value;runTr();persist()});
@@ -2254,13 +2260,27 @@ function soloDictation(){
     cut:function(){if(want&&!hold){try{rec.abort()}catch(_){}}},   // 지금 듣던 한 마디를 버리고 곧바로 새로 듣는다
     pause:function(){if(want){hold=true;try{rec.abort()}catch(_){}}},resume:function(){if(hold){hold=false;if(want){try{rec.start()}catch(_){}}}}};
 }
+function koVoices(){try{return speechSynthesis.getVoices().filter(function(v){return /^ko/i.test(v.lang)})}catch(e){return []}}
+/* 고른 목소리가 있으면 그것, 없으면 기기 기본 목소리가 아닌 쪽(크롬의 Google 목소리 등)을 먼저 쓴다 */
+function pickVoice(){
+  var kv=koVoices(),n=state&&state.voiceName;if(!kv.length)return null;
+  return kv.filter(function(v){return v.name===n})[0]||kv.filter(function(v){return !v.localService})[0]||kv[0];
+}
+function voiceFill(){
+  var sel=$("selVoice"),kv=koVoices(),pv=pickVoice();if(!sel)return;
+  $("rowVoiceSel").hidden=$("rowVoicePitch").hidden=!SOLO||!kv.length;
+  sel.textContent="";kv.forEach(function(v){var o=document.createElement("option");o.value=v.name;o.textContent=v.name.replace(/^(Microsoft|Google)\s*/,"$1 ")+(v.localService?"":" (인터넷)");sel.appendChild(o)});
+  if(pv)sel.value=pv.name;$("selPitch").value=String((state&&state.voicePitch)||1);
+}
+try{if(window.speechSynthesis)speechSynthesis.addEventListener("voiceschanged",voiceFill)}catch(e){}
 function soloTts(){
   if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return null;
   return {speak:function(t){return new Promise(function(res){
       var u=new SpeechSynthesisUtterance(t);u.lang="ko-KR";u.rate=1.05;
-      try{var kv=speechSynthesis.getVoices().filter(function(v){return /^ko/i.test(v.lang)});if(kv.length)u.voice=kv.filter(function(v){return v.localService})[0]||kv[0]}catch(_){}
+      try{u.pitch=+(state&&state.voicePitch)||1}catch(_){}try{var pv=pickVoice();if(pv)u.voice=pv}catch(_){}
       u.onstart=function(){voxLive(0)};u.onboundary=function(e){if(e&&e.charIndex!=null)voxLive(vox.tl[Math.max(0,e.charIndex-1)]*1000||0)};
-      var done=function(){if(dict&&dict.resume)dict.resume();res()};u.onend=done;u.onerror=done;
+      var fin=false,done=function(){if(fin)return;fin=true;clearTimeout(guard);if(dict&&dict.resume)dict.resume();res()};u.onend=done;u.onerror=done;
+      var guard=setTimeout(done,Math.max(5000,String(t).length*280));   // 일부 목소리는 끝났다는 신호를 안 줄 때가 있다
       if(dict&&dict.pause)dict.pause();try{speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){done()}})},
     stop:function(){try{speechSynthesis.cancel()}catch(_){}}};
 }
@@ -2325,7 +2345,7 @@ function voxLevel(now){
   return k?k*Math.pow(Math.sin(Math.PI*clamp(f,0,1)),.6)*.85+.15:.07;
 }
 function setMode(m){$("hMode").textContent=m==="대기"?"ONLINE":m;energy=m==="생각 중"?1:m==="듣는 중"?.55:m==="말하는 중"?.75:0;$("stMode").textContent=m}
-function idleMode(){setMode(listening?"듣는 중":"대기")}
+function idleMode(){setMode(listening&&!asleep()?"듣는 중":"대기")}
 function coreInfo(){
   $("coreHint").textContent="이 이름이 화면 가운데와 탭에 쓰여요. 쉼표로 여러 개를 적으면 모두 알아들어요 (말로 부를 때는 한글로 적은 이름이 잘 맞아요). "+(dict?"‘듣기 시작’을 한 번 누르면 계속 들어요. "+(state&&state.needWake?"“헤이 "+names()[names().length-1]+", 보관함 열어줘”처럼 이름을 먼저 불러 주세요.":"“보관함 열어줘”처럼 바로 말하면 돼요.")+(SOLO?"":" 대답할 때는 잠깐 듣기를 멈췄다가 다시 들어요."):(SOLO?"이 브라우저는 음성 인식을 지원하지 않아요. 컴퓨터의 크롬이나 엣지에서 열면 말로 부를 수 있어요.":"이 화면에서는 마이크를 쓸 수 없어서 글로 적어 주시면 돼요."));
   $("coreName").textContent=NAME();$("tabHome").textContent=NAME();syncHud();
@@ -2505,7 +2525,7 @@ function heardPhrase(text){
   if(m)wakeUp(true);
   if((state.needWake||state.autoListen||(state.clap&&clap.on))&&!m&&!called){$("heard").textContent=(state.clap&&clap.on)?standbyText():"들은 말: “"+text+"” (“헤이 "+NAME()+"”로 불러 주세요)";return}
   if(state.clap&&clap.on&&called){
-    if(/^(이제\s*|잠깐\s*|좀\s*)?(그만|그만\s*해|됐어요?|쉬어(라|요|줘)?|쉬어도\s*돼|쉬고\s*있어|쉬세요|대기(해|해\s*줘)?|고마워요?|끝|잘\s*자)[\s.!?~]*$/.test(cmd)){goSleep("네, 쉬고 있을게요. "+wakeHow());return}
+    if(/^(이제\s*|잠깐\s*|좀\s*)?(그만|그만\s*해|됐어요?|쉬어(라|요|줘)?|쉬어도\s*돼|쉬고\s*있어|쉬세요|대기(해|해\s*줘)?|고마워요?|끝|잘\s*자)[\s.!?~]*$/.test(cmd)){goSleep("네, 그만할게요.");return}
     wakeUp(true);ask(cmd);return;   // 손뼉으로 깨운 동안에는 계속 깨어 있다
   }
   called=false;clearTimeout(calledT);ask(cmd);
@@ -2513,23 +2533,27 @@ function heardPhrase(text){
 /* 이름을 부르면 깨어난다: 코어가 번쩍이고 짧은 소리가 나며, 다음 한 마디를 부탁으로 듣는다 */
 var calledT=0, quietMic=false, autoHint=false;
 function wakeUp(withCmd){
-  called=true;if(!withCmd)pulse=1;clearTimeout(calledT);calledT=setTimeout(wakeExpire,state.clap&&clap.on?22000:14000);
+  var ms=state.clap&&clap.on?30000:14000;called=true;if(!withCmd)pulse=1;clearTimeout(calledT);calledEnd=performance.now()+ms;calledT=setTimeout(wakeExpire,ms);
   try{window.focus()}catch(e){}
   if(!withCmd)chime();
   micLabel();if(state.clap&&clap.on&&!busy&&!talking)setMode("듣는 중");
 
 }
+var calledEnd=0;
+function wakeKeep(ms){var now=performance.now();if(called&&calledEnd-now<ms){clearTimeout(calledT);calledEnd=now+ms;calledT=setTimeout(wakeExpire,ms)}}
 function wakeExpire(){
   if(busy||talking){clearTimeout(calledT);calledT=setTimeout(wakeExpire,4000);return}   // 생각하거나 말하는 중에는 잠들지 않는다
-  if(state.clap&&clap.on){goSleep("쉬고 있을게요. "+wakeHow());return}
+  if(state.clap&&clap.on){goSleep("");return}   // 한동안 말이 없으면 조용히 평소 상태로 돌아간다
   called=false;if(listening){idleMode();$("heard").textContent="호출 대기 중";say("다시 불러 주세요.")}
 }
 /* 쉬기: 대기 상태로 넘어간다. 컴퓨터에서는 음성 인식을 켜 둔 채 이름만 기다리고, 폰에서는 마이크를 나눠 쓰지 못해 손뼉만 기다린다 */
 function wakeHow(){return MOB?"손뼉을 두 번 치면 다시 들어요.":"손뼉을 두 번 치거나 “헤이 "+NAME()+"”라고 부르면 다시 들어요."}
-function standbyText(){return MOB?"손뼉 대기 중":"손뼉 · 이름 대기 중"}
+function standbyText(){return ""}
+/* 평소 상태: 손뼉 부르기가 켜져 있고 아직 부르지 않은 때. 이때는 무슨 소리가 들려도 화면이 조금도 반응하지 않는다 */
+function asleep(){return SOLO&&!!state&&!!state.clap&&!!clap&&clap.on&&!called}
 function goSleep(msg){
-  called=false;clearTimeout(calledT);if(MOB&&listening&&dict){try{dict.stop()}catch(_){}}
-  $("heard").textContent=standbyText();$("ask").value="";say(msg);micLabel();if(!busy)setMode("대기");
+  called=false;clearTimeout(calledT);calledEnd=0;if(MOB&&listening&&dict){try{dict.stop()}catch(_){}}
+  $("heard").textContent="";$("ask").value="";say(msg);micLabel();vox.mic=0;if(!busy)setMode("대기");
 }
 /* ---------- 손뼉 두 번으로 부르기 (홈페이지에서만) ----------
    마이크 소리의 크기만 이 기기 안에서 잰다. 쉬는 동안에는 음성 인식을 켜지 않으므로 말소리가 밖으로 나가지 않는다.
@@ -2540,12 +2564,12 @@ var clap={on:false,stream:null,an:null,iv:0,floor:.004,h:[],cand:null,first:0,mu
 function clapFeed(pk,now){
   var h=clap.h,n=h.length,avg=n?(h[n-1]+(h[n-2]||0)+(h[n-3]||0))/Math.min(3,n):0,sens=state.clapSens==null?1:state.clapSens;
   if(pk>clap.top||now-clap.topT>1500){clap.top=pk;clap.topT=now}
-  if(listening)vox.mic=Math.max(vox.mic||0,Math.min(1,pk*4));   // 깨어 있을 때는 내 목소리 크기에 코어가 반응한다
+  if(listening&&called)vox.mic=Math.max(vox.mic||0,Math.min(1,pk*4));   // 깨어 있을 때는 내 목소리 크기에 코어가 반응한다
   h.push(pk);if(n>40)h.shift();
   if(now-clap.uiT>120){clap.uiT=now;clapUi(pk)}
   if(now<clap.mute||talking){clap.cand=null;clap.first=0;return}
   var th=Math.max(CLAP_ABS[sens],clap.floor*CLAP_K[sens]);
-  if(clap.first&&now-clap.first>1000&&!clap.cand){clap.first=0;if(!called)$("heard").textContent=standbyText()}
+  if(clap.first&&now-clap.first>1000&&!clap.cand)clap.first=0;
   if(clap.cand){
     var c=clap.cand;if(pk>c.pk&&now-c.t<60)c.pk=pk;
     if(now-c.t>=120){c.sum+=pk;c.n++}
@@ -2554,7 +2578,7 @@ function clapFeed(pk,now){
       if(c.n&&c.sum/c.n>c.pk*.5){clap.first=0;return}               // 길게 이어지는 소리(말, 음악)는 손뼉이 아니다
       clap.seen++;
       if(clap.first&&c.t-clap.first>150&&c.t-clap.first<1000){clap.first=0;clapWake()}
-      else{clap.first=c.t;if(!called){pulse=.5;$("heard").textContent="손뼉 한 번 들었어요… 한 번 더"}}
+      else clap.first=c.t;
     }
     return;
   }
@@ -2593,7 +2617,7 @@ function clapStart(byUser,quiet){
     clap.floor=.004;clap.h=[];clap.cand=null;clap.first=0;clap.top=0;clap.on=true;micLabel();
     clearInterval(clap.iv);clap.iv=setInterval(function(){clapUi(0)},700);
     if(!MOB&&dict&&!listening){quietMic=true;dict.start().then(function(){setTimeout(function(){quietMic=false},1500)},function(){quietMic=false})}
-    if(!quiet){$("heard").textContent=standbyText();say((MOB?"손뼉을 두 번 치면 깨어나요.":"손뼉을 두 번 치거나 “헤이 "+NAME()+"”라고 부르면 깨어나요.")+(byUser?" 그 뒤로는 말씀만 하시면 되고, “쉬어”라고 하면 다시 기다려요.":""))}
+    if(!quiet&&byUser){say((MOB?"손뼉을 두 번 치면 깨어나요.":"손뼉을 두 번 치거나 “헤이 "+NAME()+"”라고 부르면 깨어나요.")+(byUser?" 그 뒤로는 말씀만 하시면 되고, “이제 그만”이라고 하면 조용히 있을게요.":""))}
     return true;
   },function(){
     if(byUser){state.clap=false;persist();$("optClap").checked=false;say("마이크를 허용하지 않아서 손뼉을 들을 수 없어요. 주소창 왼쪽의 자물쇠에서 마이크를 ‘허용’으로 바꾼 뒤 다시 켜 주세요.")}
@@ -2608,8 +2632,8 @@ function clapStop(){
 }
 function micLabel(){
   var b=$("btnMic");if(!b)return;
-  b.classList.toggle("live",listening||clap.on);
-  b.textContent=(state&&state.clap&&clap.on)?(called?"듣는 중 · 쉬기":"부르기 대기 · 끄기"):listening?((state&&(state.needWake||state.autoListen))?"부르기 대기 · 멈추기":"듣는 중 · 멈추기"):"듣기 시작";b.title=b.textContent;
+  b.classList.toggle("live",(state&&state.clap&&clap.on)?called:listening);
+  b.textContent=(state&&state.clap&&clap.on)?(called?"듣는 중 · 그만":"듣기 시작"):listening?((state&&(state.needWake||state.autoListen))?"부르기 대기 · 멈추기":"듣는 중 · 멈추기"):"듣기 시작";b.title=b.textContent;
 }
 function chime(){
   try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;var ac=chime.ac||(chime.ac=new AC()), t=ac.currentTime;
@@ -2736,8 +2760,10 @@ use("dictation").then(function(d){
   try{
     var earlyT=0;
     d.onPartial(function(p){
-      var tx=(p&&p.text)||"";vox.mic=1;if(listening){$("heard").textContent="듣는 중…";$("ask").value=tx}
-      clearTimeout(earlyT);if(called)wakeUp(true);
+      var tx=(p&&p.text)||"";
+      if(asleep())return;                                   // 평소에는 들리는 말에 반응하지 않는다 (이름은 말이 끝난 뒤에 확인한다)
+      vox.mic=1;if(listening){$("heard").textContent="듣는 중…";$("ask").value=tx}
+      clearTimeout(earlyT);if(called)wakeKeep(6000);        // 말하는 도중에 잠들지 않을 만큼만 늘린다
       /* 말끝이 “~해줘”처럼 명령으로 끝나고 0.55초 동안 더 말이 없으면 바로 실행한다 (홈페이지에서만) */
       if(SOLO&&d.cut&&listening&&!busy&&!talking&&(called||!(state.clap&&clap.on))&&CMD_END.test(tx))earlyT=setTimeout(function(){if(busy||talking)return;d.cut();heardPhrase(tx)},550);
     });
@@ -2756,8 +2782,8 @@ use("dictation").then(function(d){
   }catch(e){}
   b.addEventListener("click",function(){
     if(SOLO&&state&&state.clap){
-      if(called){goSleep("쉬고 있을게요. "+wakeHow());return}
-      if(clap.on){clapStop();if(listening){try{d.stop()}catch(_){}}micLabel();$("heard").textContent="";say("듣기를 모두 껐어요. 이 단추를 누르면 다시 켜져요.");return}
+      if(called){goSleep("네, 그만할게요.");return}
+      if(clap.on){clapWake();return}   // 평소 상태에서 누르면 손뼉을 친 것과 같다
       clapStart(true);return;
     }
     if(listening){try{d.stop()}catch(_){}return}
