@@ -629,7 +629,7 @@ body[data-view=home] #quick{display:none}
   <textarea class="field" id="lyText" rows="4" aria-label="넣을 가사" placeholder="예: 주의 사랑이 나를 붙드시네"></textarea>
   <div class="row"><label class="hint" for="lySize">글자 크기</label><select class="field" id="lySize"><option value="8">아주 작게</option><option value="9.5">작게</option><option value="11">보통</option><option value="13">크게</option><option value="16">아주 크게</option></select></div>
   <div class="row"><span class="hint">글자 색</span><span id="lyColors" role="radiogroup" aria-label="글자 색"><button type="button" class="lysw" role="radio" data-c="#111111" style="background:#111111" aria-label="검정" title="검정"></button><button type="button" class="lysw" role="radio" data-c="#d42020" style="background:#d42020" aria-label="빨강" title="빨강"></button><button type="button" class="lysw" role="radio" data-c="#1f5fd0" style="background:#1f5fd0" aria-label="파랑" title="파랑"></button><button type="button" class="lysw" role="radio" data-c="#1a8a3c" style="background:#1a8a3c" aria-label="초록" title="초록"></button><button type="button" class="lysw" role="radio" data-c="#7a35c9" style="background:#7a35c9" aria-label="보라" title="보라"></button><button type="button" class="lysw" role="radio" data-c="#d26a00" style="background:#d26a00" aria-label="주황" title="주황"></button></span><input type="color" id="lyColor" value="#111111" aria-label="다른 색 직접 고르기" title="다른 색 직접 고르기"></div>
-  <div class="row"><label class="hint" for="lyBg">바탕</label><select class="field" id="lyBg"><option value="w">흰 바탕</option><option value="y">노란 형광펜</option><option value="n">바탕 없음</option></select><label class="hint" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="lyBold"> 굵게</label></div>
+  <div class="row"><label class="hint" for="lyBg">바탕</label><select class="field" id="lyBg"><option value="n">바탕 없음 (글자만)</option><option value="w">흰 바탕</option><option value="y">노란 형광펜</option></select><label class="hint" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="lyBold"> 굵게</label></div>
   <p class="hint">악보에 놓은 뒤 가사 오른쪽 끝의 파란 손잡이를 옆으로 끌면, 글자 사이가 고르게 벌어져 악보 길이에 맞출 수 있어요.</p>
   <p class="hint" id="lyMsg" aria-live="polite" style="color:var(--bad)"></p>
   <div class="row"><button class="btn main" type="button" id="lyOk">악보에 놓기</button><button class="btn ghost" type="button" id="lyDel" hidden>이 가사 지우기</button><button class="btn ghost" type="button" id="lyNo">닫기</button></div>
@@ -1089,7 +1089,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-61";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-62";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1579,7 +1579,7 @@ function placeText(cv,p){
 }
 function openLyric(m){
   lyEdit=m||null;$("lyText").value=m?m.t:"";$("lySize").value=String(m?m.fs||11:(state.lyFs||11));
-  $("lyColor").value=(m?m.c:state.lyC)||"#111111";$("lyBg").value=(m?m.bg:state.lyBg)||"w";$("lyBold").checked=!!(m?m.b:state.lyB);lySw();
+  $("lyColor").value=(m?m.c:state.lyC)||"#111111";$("lyBg").value=m?(m.bg||"w"):(state.lyBg2||"n");$("lyBold").checked=!!(m?m.b:state.lyB);lySw();
   $("lyTitle").textContent=m?"가사 고치기":"악보에 가사 넣기";$("lyOk").textContent=m?"고치기":"악보에 놓기";$("lyDel").hidden=!m;
   $("lyDlg").showModal();$("lyText").focus();
 }
@@ -1706,7 +1706,7 @@ $("lyOk").addEventListener("click",function(){
   var t=$("lyText").value.replace(/\s+$/,""), fs=+$("lySize").value||11;
   if(!t.trim()){$("lyMsg").textContent="가사를 먼저 적어 주세요.";return}
   var c=$("lyColor").value, bg=$("lyBg").value, bo=$("lyBold").checked?1:0;
-  $("lyMsg").textContent="";state.lyFs=fs;state.lyC=c;state.lyBg=bg;state.lyB=bo;
+  $("lyMsg").textContent="";state.lyFs=fs;state.lyC=c;state.lyBg2=bg;state.lyB=bo;
   if(lyEdit){lyEdit.t=t;lyEdit.fs=fs;lyEdit.c=c;lyEdit.bg=bg;lyEdit.b=bo;log("가사 고침");buildSongs();changed();render();$("lyDlg").close();return}
   armedTx={t:t,fs:fs,c:c,bg:bg,b:bo};if(armed&&window.__disarm)window.__disarm();$("btnLyric").classList.add("armed");$("lyDlg").close();persist();
   toast("악보에서 가사를 놓을 자리를 눌러 주세요.");
