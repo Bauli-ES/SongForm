@@ -1092,7 +1092,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-64";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-65";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1781,8 +1781,14 @@ function buildSongs(){
       row.insertAdjacentHTML("beforeend",'<button class="btn ghost" type="button" data-act="chin">'+(cn?"코드 붙여 넣기":"코드 붙여 넣기 (Claude가 읽은 것)")+'</button>'+(cn?'<button class="btn ghost" type="button" data-act="chclr">코드 지우기</button><span class="tag">코드 '+cn+'개'+(chordAsk(s)?' · 주황색 '+chordAsk(s)+'개 확인':'')+' · '+(chordOn(s)?esc(s.from+" → "+s.to):"원키·연주키를 다르게 고르면 보여요")+'</span>':''));
     }
     if(L.length)row.insertAdjacentHTML("beforeend",'<span class="tag">'+(L.some(function(r){return r.orig})?"Fix 됨 · ":"")+(s.noLib?"보관 안 함":"보관함에 자동 저장")+'</span>');
+    if(phoneUI){
+      el.querySelector('[data-act=bo]').textContent="마디 수";
+      el.querySelector('[data-act=no]').textContent="이름 · 가사";
+      el.querySelectorAll("[data-bar]").forEach(b=>b.toggleAttribute("data-picked",+b.dataset.bar===barN));
+    }
     host.appendChild(el);
   });
+  if(phoneUI)phoneUI.refresh();
 }
 function songOf(el){var a=el.closest(".song");return a?state.songs.find(function(s){return s.id===a.dataset.id}):null}
 function setForm(s,v){s.form=v;var f=$("f-"+s.id);if(f)f.value=v;changed()}
@@ -2170,7 +2176,7 @@ function themeApply(){
   var r=document.documentElement,m=document.querySelector('meta[name="theme-color"]');
   if(gold())r.dataset.gold="1";else delete r.dataset.gold;
   if(soft())r.dataset.theme="soft";else delete r.dataset.theme;
-  if(m)m.content=soft()?"#ffffff":"#01040e";
+  if(m)m.content=phoneUI?$("mTint").value:soft()?"#ffffff":"#01040e";
   document.querySelectorAll(".thopt").forEach(function(b){b.setAttribute("aria-checked",String(b.dataset.theme===state.theme))});
   updateAsk();try{tick()}catch(e){}
 }
@@ -2799,10 +2805,11 @@ function setView(v){
   closePop();view=v;document.body.dataset.view=v;updateAsk();
   [].forEach.call(document.querySelectorAll(".view"),function(el){el.classList.toggle("on",el.id==="v-"+v)});
   [].forEach.call(document.querySelectorAll(".tabs [data-go]"),function(b){b.setAttribute("aria-current",b.dataset.go===v)});
-  refreshView(v);if(v==="home"){sizeBrain();if(still)drawBrain(0)}
+  refreshView(v);if(phoneUI)phoneUI.onView(v);if(v==="home"){sizeBrain();if(still)drawBrain(0)}
 }
 function openView(v){
   if(!SECT[v]||v===view)return;
+  if(phoneUI){setView(v);log(SECT[v]+" 열림");return}
   var o=nodePos[v];mainEl.style.setProperty("--ox",o?o.x+"px":"50%");mainEl.style.setProperty("--oy",o?o.y+"px":"50%");
   if(view==="home"&&v!=="home"&&!still&&o){fire={id:v,t:performance.now()};pulse=1;setTimeout(function(){if(fire&&fire.id===v){fire=null;setView(v)}},520)}
   else{fire=null;setView(v)}
@@ -2866,6 +2873,7 @@ function sizeBrain(){
   coreSky.style.cssText=crystal.style.cssText;
   showMotion();
   hudEl.querySelectorAll(".hp").forEach(function(el){
+    if(phoneUI)return;
     var r=el.getBoundingClientRect();
     nodePos[el.dataset.go]={width:r.width,x:r.left-br.left+r.width/2,y:r.top-br.top+r.height/2};
   });
@@ -3254,6 +3262,7 @@ function softHome(c,x,y,s,t,level){
     k=BW>900?Math.min(BW/1536,BH/824):Math.min(BW/(mobile?1190:1590),BH/1100);
     if(BW>900)y=BH*.466;
   }
+  if(phoneUI){k=Math.min(BW/(gilded?760:610),BH/(gilded?780:700));y=BH*.55}
   var lift=still?0:-5*Math.sin(t*1.3);
   c.save();c.translate(x,y);c.scale(k,k);
   var colors=gilded?Array(6).fill("#ffbc54"):["#bc89fe","#61ffd8","#ff8cae","#ffce76","#9ec8ff","#bd9fff"];
@@ -3638,10 +3647,349 @@ if(SOLO){
 })();
 
 /* ---------- 시작 ---------- */
+// Installed phone shell only. Keep the site's original markup and handlers elsewhere.
+var phoneUI=null;
+function installedPhone(){
+  const ua=navigator.userAgent;
+  const handset=/iPhone|iPod/i.test(ua)||(/Android/i.test(ua)&&(/Mobile/i.test(ua)||navigator.userAgentData?.mobile===true));
+  return handset&&(navigator.standalone===true||window.matchMedia("(display-mode: standalone)").matches);
+}
+function mountPhone(){
+  const root=document.documentElement,work=$("v-work"),stage=cvMain.parentNode;
+  const css=document.createElement("style");
+  css.textContent=`html,html body[data-view]{height:100%;height:100dvh!important;min-height:0!important;overflow:hidden}
+html body[data-view]{display:flex!important;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background-color:var(--m-paper);-webkit-text-size-adjust:100%}
+body #main{min-height:0;overflow:hidden;flex:1}
+body #main>.view{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain}
+body #main>.view:not(#v-home){padding:10px}
+body #quick,body .top .tabs,body .top .online,body .top .name>.eyebrow,body .top #ver,body .top #btnPdf,body[data-view=work] .top,body[data-view=work] #appNav,body:not([data-view=home]) .corebar,body .corebar .coreTx,body .corebar #orb{display:none!important}
+body[data-view] .top{flex:none;flex-direction:row;flex-wrap:nowrap;padding:5px 14px!important;gap:4px;margin:0!important;min-height:46px;height:auto!important;background:var(--m-paper)!important;color:var(--m-paper-ink);z-index:5}
+body .top .name{width:auto!important;margin-left:auto;flex-wrap:nowrap}
+body .top .brand b{font-size:18px!important}
+body #main #v-home{overflow:hidden}
+body #v-home #hud,body #v-home #brain{position:absolute;inset:0 0 auto;width:100%;height:calc(100% - 132px);padding:0;min-height:0}
+body #v-home #hud{display:block}
+body #v-home #hud .hp,body #v-home #hud .dock,body #v-home #hud .cstat{display:none!important}
+body #v-home #hud #hCenter{display:flex;position:absolute;inset:0;min-height:0;justify-content:space-between;align-items:center}
+body #v-home #hud #hStrip,body #v-home #hud #hBot{position:static;transform:none;margin:0;padding:4px}
+body #v-home #hud #clk{font-size:clamp(25px,5dvh,46px)}
+body #v-home #hud #clkD{font-size:13px}
+body #v-home #hud #coreName{font-size:20px}
+body[data-view=home] .corebar{position:relative!important;inset:auto!important;display:flex!important;transform:none!important;padding:4px 12px!important;height:auto;width:100%;flex:none;margin:0!important;background:var(--m-paper)!important}
+body[data-view=home] #askForm{max-width:100%;min-width:0;flex:1!important;margin:0!important;min-height:44px;height:auto!important;gap:4px}
+body #ask{min-width:0;font-size:16px!important}
+#mResume{position:absolute;bottom:0;left:12px;right:12px;display:grid;gap:6px;padding:8px 0;z-index:3}
+#mResume>div,#moreLinks,#swatches{display:flex;gap:6px}
+#mResume button,#moreLinks button,#swatches button,#mReset,#mDone button{border:0;border-radius:12px;background:var(--m-tint);color:var(--m-tint-ink);font-weight:650;min-height:40px;flex:1}
+#mResume #resumeWork{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;text-align:left;padding:8px 14px;background:var(--m-paper);color:var(--m-paper-ink)}
+#resumeWork b,#resumeWork small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#resumeWork span{grid-column:2;grid-row:1/3;padding:10px 14px;margin-left:6px;border-radius:10px}
+#v-set .setwrap{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;padding-bottom:18px}
+#v-set .sb{overflow:visible}
+#v-set #mobileColors{padding:15px;gap:8px;background:var(--m-paper);color:var(--m-paper-ink);border:1px solid #8885;border-radius:16px}
+#mobileColors :is(h3,p){margin:0;color:inherit!important}
+#mobileColors label,.mPreview{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#mobileColors input{width:84px;height:40px;padding:2px;border:1px solid #8886;border-radius:9px;background:transparent}
+#swatches{display:grid;grid-template-columns:repeat(3,1fr)}
+.mPreview{background:var(--m-tint);color:var(--m-tint-ink);padding:8px;border-radius:10px}
+#mReset{flex:0 0 auto;padding:6px 12px}
+.mNav{display:flex;flex:none;gap:4px;justify-content:space-around;background:var(--m-paper);color:var(--m-paper-ink);border-top:1px solid #8883;padding:5px 8px max(5px,env(safe-area-inset-bottom));z-index:4}
+.mNav button{background:none;border:none;flex:1 1 0;padding:4px 0;border-radius:14px;font:600 12px/1.35 var(--f-b);min-height:48px}
+.mNav svg{display:block;margin:0 auto 3px;width:21px;height:21px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
+body #main #v-work.on{display:flex;flex-direction:column;overflow:hidden;padding:0;gap:0;animation:none}
+#main #v-work{color-scheme:light;background:var(--m-paper);color:var(--m-paper-ink);--ink:var(--m-paper-ink);--dim:var(--ink);--cy:var(--ink);--line:#918a9d55}
+#main #v-work [hidden]{display:none!important}
+#v-work #mHead,#mSelect,#mZoom{display:flex;align-items:center;flex:none;gap:4px;background:var(--m-tint);color:var(--m-tint-ink);padding:4px 10px}
+#mHead b{flex:1;font-size:18px}
+#mHead button,#mSelect button,#mZoom button,#mHead #workUndo,#mZoom .btn{min-width:40px;min-height:40px;padding:4px 8px;font-size:16px;border:none;background:transparent!important;color:inherit!important;box-shadow:none}
+#mHead #mBack,#mSelect #mPrev,#mSelect #mNext{font-size:28px;line-height:1}
+#mTitle,#zLabel{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;font-weight:700}
+#mSelect{margin:8px 10px 0;border-radius:12px}
+#main #v-work .panel{flex:1;min-height:0;min-width:0;padding:10px;gap:10px;overflow:auto;border:0;background:none;box-shadow:none;border-radius:0}
+#main #v-work .panel:before,#main #v-work .panel:after{display:none}
+#v-work:not([data-step=list]) :is(.wmeta,.phead,.song:not(.on),.song .h),
+#v-work:not([data-step=form]) :is(.chips,.barrow,textarea[data-f]),
+#v-work:not([data-step=upload]) .song .row:not(.barrow),
+#v-work:is([data-step=list],[data-step=layout]) #mSelect,
+#v-work:is([data-step=edit],[data-step=layout]) #mList,
+#v-work:not([data-step=edit],[data-step=layout]) #mSheet,
+#v-work[data-step=layout] :is(#mTools,#mToolsToggle),
+#v-work[data-step=edit] :is(#mLayout,#pgPrev,#pgNext,#pgLabel),
+#v-work #mLayout :is(.eyebrow,.sp,#btnWide){display:none!important}
+#v-work #songs{overflow:visible;flex:none;gap:9px;padding:0}
+#main #v-work :is(.song,.bar,.barrow){color:var(--m-tint-ink);background:var(--m-tint);padding:10px;border-radius:14px;border:0;box-shadow:none;opacity:1}
+#main #v-work .song:not(.on){color:var(--m-paper-ink);background:var(--m-paper);border:1px solid #8885}
+#main #v-work .song.on{box-shadow:inset 4px 0 var(--m-accent)}
+#main #v-work :is(.eyebrow,.tag,.hint,label,.rowbtn,.num,.tx,.tx small,.arrow){color:inherit;letter-spacing:0}
+#main #v-work :is(.btn,.field,.chip,.mk){background:var(--m-paper);color:var(--m-paper-ink);border:1px solid #8885;border-radius:10px;min-height:40px;font-size:14px;letter-spacing:0;box-shadow:none;padding:7px;max-width:100%}
+#main #v-work .field{font-size:16px;min-width:0!important}
+#main #v-work .wmeta{display:grid;grid-template-columns:auto minmax(0,1fr);flex:none}
+#main #v-work .wmeta .field{width:100%!important}
+#v-work .phead{flex:none}
+#v-work .song .h{gap:4px;flex-wrap:wrap}
+#v-work .h :is(input,.rowbtn){min-width:0;flex:1}
+#v-work .ops button{min-width:34px}
+#v-work .ops [data-act=del]{color:#b32039!important;background:#fff4f6!important}
+#main #v-work .chips,#main #palette{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;width:100%}
+#main #v-work .chips .chip,#main #v-work .mk{min-width:0;padding:5px 1px;white-space:normal;overflow-wrap:anywhere;font:600 14px/1.2 var(--f-b)}
+#main #v-work textarea[data-f]{order:-1;min-height:108px;font-weight:600}
+#main #v-work .imgs .thumb{width:42%;height:130px;background-size:contain;background-repeat:no-repeat;background-position:center}
+#main #v-work .up{display:grid;place-items:center;min-height:70px;flex:auto}
+#main #v-work .imgs .btn{white-space:normal}
+#v-work #mSheet .stage{aspect-ratio:auto;flex:1 1 auto;min-height:110px;overflow:auto;background:#8882;overscroll-behavior:contain}
+#v-work #mZoom{border-radius:12px;flex-wrap:wrap;padding:0 2px;gap:0}
+#main #v-work #mZoom :is(.btn,.tag){padding:4px;min-width:32px;font-size:13px}
+#main #v-work :is(#mTools,#mLayout){max-height:40dvh;overflow:auto;flex:none;gap:6px;justify-content:center;padding:8px}
+#main #v-work #mLayout .field{width:auto;max-width:100%}
+#main #v-work #mLayout #docName{display:block;width:65%}
+#main #v-work #mContinue,#mDone button{flex:none;margin:6px 12px 10px;padding:10px;min-height:46px;border-radius:14px;border:none;font-size:16px;font-weight:700}
+#v-work #mDone{width:min(92vw,380px);background:var(--m-paper);color:var(--m-paper-ink);border-radius:18px}
+#v-work #mDone button{width:100%;margin:5px 0}
+#main #v-work :is(.btn.main,.mk.armed,.chip[data-picked],#mContinue,#mAnother),.mNav button[aria-current=true],#mReset,#resumeWork span{color:var(--m-accent-ink)!important;background:var(--m-accent)!important;border-color:var(--m-accent)!important}
+@media (orientation:landscape) and (max-height:560px){
+ body #main #v-work.on{display:grid;grid-template-columns:minmax(0,1fr) 160px;grid-template-rows:auto auto minmax(0,1fr) auto}
+ #v-work #mHead{grid-row:1;grid-column:1/-1}
+ #v-work #mSelect{grid-row:2;grid-column:1;margin-top:2px}
+ #main #v-work .panel{grid-column:1;grid-row:3/5;padding:5px}
+ #steps{grid-column:2;grid-row:2/4;display:grid;grid-template-columns:1fr 1fr;align-content:center}
+ #v-work #mContinue{grid-column:2;grid-row:4}
+ #main #v-work :is(#mTools,#mLayout){max-height:110px}
+ #main #v-work #mSheet{display:grid;grid-template-columns:1fr 42%;grid-template-rows:auto minmax(0,1fr)}
+ #mZoom{grid-column:1/-1}
+ #v-work #mSheet .stage{grid-column:1}
+ #main #v-work #mSheet .bar{max-height:100%;grid-column:2}
+ #v-work[data-step=edit] #mSheet:has(#mTools[hidden]) .stage{grid-column:1/-1}
+ body #v-home #hud,body #v-home #brain{height:100%;width:48%}
+ #mResume{left:50%;top:0;align-content:center;bottom:0}
+}
+body #v-home #hud :is(#hStrip,#hBot){translate:none!important}
+body #v-home #hud .hcol{display:none!important}
+body #v-home #hud #hCenter{height:100%;width:100%}
+#main #v-work #mZoom .btn{background:none;color:inherit;border:none}
+#main #v-work .song.on .row label.up{color:var(--m-paper-ink)}
+#main #v-work .chips [data-act=bo],#main #v-work .chips [data-act=no]{grid-column:span 2}
+#main #v-work .barrow #nt{width:auto}
+#main #v-work .mk{touch-action:pan-y}
+#main #v-work #mTools{overscroll-behavior:contain}
+#main #v-work :is(.chips .chip,.mk):active{background:var(--m-accent);color:var(--m-accent-ink)}
+#main #v-work .song.on .num{width:auto}
+#main #v-work .rowbtn{overflow:hidden}
+#main #v-work .song.on :is(.tag,.row label){font-size:13px}
+#main #v-work .barrow{padding:2px}
+#main #v-work .h .ops{gap:3px}
+#main #v-work .wmeta input[type=date]{appearance:none}
+#main #v-work .stage{touch-action:none}
+#main #v-work #mZoom button{font-size:14px}
+#main #v-work #mTools[hidden]{display:none!important}
+body #mobileColors button{font-size:14px}
+#mobileColors input[type=color]{cursor:pointer}
+#main #v-work #mDone button[hidden]{display:none!important}
+@media(max-height:650px) and (orientation:portrait){
+ #main #v-work :is(#mTools,#mLayout){max-height:30dvh}
+ #main #v-work #mSheet{gap:4px;padding-block:4px}
+ #main #v-work #mContinue{margin-block:3px}
+}
+`;
+  document.head.append(css);
+  const settings=document.querySelector("#v-set .setwrap");
+  settings.insertAdjacentHTML("afterbegin",`<section class="sc" id="mobileColors">
+    <h3>모바일 색상</h3><p>이 기기의 설치 앱에만 저장돼요. 악보와 PDF 색상은 유지돼요.</p>
+    <div id="swatches"></div>
+    <label>강조색<input type="color" id="mAccent"></label>
+    <label>패널색<input type="color" id="mTint"></label>
+    <label>배경색<input type="color" id="mPaper"></label>
+    <div class="mPreview">선택한 곡 <button type="button" id="mReset">기본색 복원</button></div>
+  </section>`);
+  const presets=[
+    ["라벤더","#6430b4","#f2ebfd","#fffcf7"],["세이지","#17604e","#e2f1eb","#fcfbf5"],
+    ["로즈","#a33860","#f9e9ee","#fffaf8"],["블루","#2857ac","#e6efff","#fbfcff"],
+    ["골드","#865015","#f7ebdb","#fffcf5"],["야간","#c5abff","#302840","#17151e"]
+  ];
+  const colorKey="sf.phone.palette.v1",fields=[$("mAccent"),$("mTint"),$("mPaper")];
+  function ink(hex){
+    const [r,g,b]=hex.slice(1).match(/../g).map(x=>{
+      const v=parseInt(x,16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+    });
+    return .2126*r+.7152*g+.0722*b>.179?"#000000":"#ffffff";
+  }
+  function paint(colors,save){
+    fields.forEach((field,i)=>{
+      field.value=colors[i];
+      const key=["accent","tint","paper"][i];
+      root.style.setProperty("--m-"+key,field.value);
+      root.style.setProperty("--m-"+key+"-ink",ink(field.value));
+    });
+    const meta=document.querySelector('meta[name="theme-color"]');
+    if(meta)meta.content=fields[1].value;
+    if(save)try{localStorage.setItem(colorKey,JSON.stringify(colors))}catch(e){toast("색상 설정을 저장할 수 없어요.")}
+  }
+  const reset=()=>paint(presets[0].slice(1),true);
+  $("mReset").onclick=reset;
+  presets.forEach(([name,...colors])=>{
+    const b=document.createElement("button");b.type="button";b.textContent=name;
+    b.style.background=colors[0];b.style.color=ink(colors[0]);
+    b.onclick=()=>paint(colors,true);$("swatches").append(b);
+  });
+  let saved;
+  try{saved=JSON.parse(localStorage.getItem(colorKey))}catch(e){}
+  paint(Array.isArray(saved)&&saved.length===3&&saved.every(x=>/^#[0-9a-f]{6}$/i.test(x))?saved:presets[0].slice(1),false);
+  fields.forEach(f=>f.oninput=()=>paint(fields.map(x=>x.value),true));
+
+  const paths={
+    home:"M3 10 12 3 21 10V21H15V14H9V21H3Z",
+    work:"M4 16 16 4 20 8 8 20 3 21Z M14 6 18 10",
+    lib:"M3 4H21V9H3Z M5 9V20H19V9 M10 13H14",
+    conti:"M3 6H5 M3 12H5 M3 18H5 M9 6H21 M9 12H21 M9 18H21",
+    more:"M4 12H5 M11 12H12 M18 12H19",
+    form:"M3 8 12 3 21 8 12 13Z M3 12 12 17 21 12 M3 16 12 21 21 16",
+    score:"M9 17V6L20 3V14 M9 6V10L20 7 M9 17A3 2.5 0 1 1 3 17A3 2.5 0 1 1 9 17 M20 14A3 2.5 0 1 1 14 14A3 2.5 0 1 1 20 14",
+    layout:"M3 4H21V20H3Z M9 4V20 M15 4V20"
+  };
+  function nav(items,attr){
+    return items.map(([key,label,icon])=>`<button type="button" ${attr}="${key}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[icon||key]}"/></svg>${label}</button>`).join("");
+  }
+  document.body.insertAdjacentHTML("beforeend",`<nav id="appNav" class="mNav" aria-label="앱 메뉴">${nav([["home","홈"],["work","작업대"],["lib","보관함"],["conti","콘티"],["set","더보기","more"]],"data-go")}</nav>`);
+  settings.insertAdjacentHTML("afterbegin",'<div id="moreLinks"><button data-go="shelf">서재</button><button data-go="hist">곡 기록</button><button data-go="log">작업 기록</button><button id="toColors">색상 설정</button></div>');
+  $("toColors").onclick=()=>$("mobileColors").scrollIntoView({block:"start"});
+  $("v-home").insertAdjacentHTML("beforeend",'<div id="mResume"><button data-go="work" id="resumeWork"><b></b><small></small><span>이어서 작업 →</span></button><div><button data-go="shelf">서재</button><button data-go="hist">곡 기록</button><button data-go="set">설정</button></div></div>');
+  const panels=work.querySelectorAll(".panel"),meta=work.querySelector(".wmeta"),layoutBar=meta.nextElementSibling,tools=layoutBar.nextElementSibling;
+  panels[0].id="mList";panels[1].id="mSheet";layoutBar.id="mLayout";tools.id="mTools";
+  panels[0].prepend(meta);
+  work.insertAdjacentHTML("afterbegin",`<div id="mHead"><button id="mBack" aria-label="이전 화면">‹</button><b>작업대</b><button id="mSettings" aria-label="모바일 색상 설정">◐</button><button id="mPdf">PDF ↑</button></div>
+    <div id="mSelect"><button id="mPrev" aria-label="이전 곡">‹</button><button id="mTitle"></button><button id="mNext" aria-label="다음 곡">›</button></div>`);
+  $("mSettings").before($("workUndo"));
+  work.insertAdjacentHTML("beforeend",`<button id="mContinue"></button>
+    <nav class="mNav" id="steps" aria-label="작업 단계">${nav([["list","곡 순서","conti"],["form","송폼"],["upload","악보","score"],["layout","배치"]],"data-step")}</nav>
+    <dialog id="mDone"><h3>악보 편집 완료</h3><button id="mAnother">다음 곡 작업하기</button><button data-step="list">곡 순서로 돌아가기</button><button data-step="layout">전체 배치 확인하기</button><button id="mCancel">계속 편집</button></dialog>`);
+  stage.insertAdjacentHTML("beforebegin",'<div id="mZoom"><button id="mToolsToggle" aria-expanded="true">스티커 접기</button></div>');
+  for(const id of ["pgPrev","pgLabel","pgNext","zOut","zLabel","zIn"])$("mZoom").append($(id));
+  stage.parentNode.appendChild(tools);stage.parentNode.appendChild(layoutBar);
+  layoutBar.insertAdjacentHTML("beforeend",'<label for="docName">파일 이름</label>');
+  layoutBar.append($("docName"));
+  tools.insertAdjacentHTML("beforeend",'<button type="button" class="btn" id="clearMarks">구간 지우기</button>');
+  $("clearMarks").onclick=()=>songsEl.querySelector('[data-act="clr"]')?.click();
+  const stepLabels={list:"송폼 입력 →",form:"악보 등록 →",upload:"악보 편집 →",edit:"편집 완료 →",layout:"PDF 저장 ↓"};
+  const current=()=>state.songs.findIndex(s=>s.id===state.sel);
+  let step="list";
+  function refresh(){
+    const i=current(),s=state.songs[i];
+    $("mTitle").textContent=s?pad2(i+1)+"  "+(s.title||"제목 없는 곡"):"곡 선택";
+    $("mPrev").disabled=i<=0;$("mNext").disabled=i<0||i>=state.songs.length-1;
+    $("mAnother").hidden=$("mNext").disabled;
+    $("mContinue").disabled=!s&&step!=="layout";
+    $("clearMarks").disabled=!songsEl.querySelector('[data-act="clr"]');
+    $("resumeWork").querySelector("b").textContent=state.svc||state.name||"내 콘티";
+    $("resumeWork").querySelector("small").textContent=[state.date,state.songs.length+"곡",paperName()].filter(Boolean).join(" · ");
+    if(!s&&step!=="list"&&step!=="layout")go("list");
+  }
+  function center(){
+    if(view!=="work"||step!=="edit")return;
+    const cell=cvMain._page?.cells.find(c=>c.song&&c.song.id===state.sel);
+    if(cell)setZoom((stage.clientWidth-16)*W/((stage.clientWidth-2)*cell.w),cell);
+  }
+  function go(next){
+    if($("mDone").open)$("mDone").close();
+    if(current()<0&&next!=="layout")next="list";
+    if(armed||armedTx){
+      armed=armedTx=null;work.querySelectorAll(".armed").forEach(x=>x.classList.remove("armed"));
+    }
+    step=next;work.dataset.step=next;
+    $("mContinue").textContent=stepLabels[next];
+    $("steps").querySelectorAll("button").forEach(b=>b.setAttribute("aria-current",String(b.dataset.step===(step==="edit"?"upload":step))));
+    refresh();
+    panels[0].scrollTop=0;
+    if(view==="work"&&(step==="edit"||step==="layout")){
+      if(step==="edit")pi=pageOf(state.sel);
+      zoom=1;stage.scrollTop=stage.scrollLeft=0;render();
+      if(step==="edit"){
+        center();
+        if(!live(state.songs[current()]).length)toast("악보 탭에서 사진을 추가하면 스티커를 붙일 수 있어요.");
+      }else setZoom(minZoom);
+    }
+  }
+  function choose(direction,target){
+    const song=state.songs[current()+direction];if(!song)return;
+    state.sel=song.id;pi=pageOf(song.id);buildSongs();persist();go(target);
+  }
+  $("mPrev").onclick=()=>choose(-1,step);
+  $("mNext").onclick=()=>choose(1,step);
+  $("mTitle").onclick=()=>go("list");
+  $("mAnother").onclick=()=>choose(1,"form");
+  $("mCancel").onclick=()=>$("mDone").close();
+  $("mContinue").onclick=()=>{
+    if(step==="layout")$("btnPdf").click();
+    else if(step==="edit")$("mDone").showModal();
+    else go({list:"form",form:"upload",upload:"edit"}[step]);
+  };
+  work.addEventListener("click",e=>{
+    const b=e.target.closest("button[data-step]");if(b)go(b.dataset.step);
+  });
+  $("mPdf").onclick=()=>$("btnPdf").click();
+  $("mSettings").onclick=()=>{setView("set");$("toColors").click()};
+  $("mBack").onclick=()=>step==="list"?setView("home"):go({form:"list",upload:"form",edit:"upload",layout:"list"}[step]);
+  $("mToolsToggle").onclick=function(){
+    tools.hidden=!tools.hidden;
+    this.textContent=tools.hidden?"스티커 열기":"스티커 접기";
+    this.setAttribute("aria-expanded",String(!tools.hidden));render();
+  };
+  function onView(v){
+    $("appNav").querySelectorAll("button").forEach(b=>b.setAttribute("aria-current",String(b.dataset.go===(["log","hist","shelf"].includes(v)?"set":v))));
+    if(v==="work")go(step);
+    refresh();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content",$("mTint").value);
+  }
+  // A touch starting on a handle stays with the original score editor.
+  // Empty paper starts a pan or pinch without altering the printed layout.
+  const fingers=new Map();
+  let base=null;
+  function geometry(){
+    const [a,b=a]=Array.from(fingers.values());
+    if(!a)return null;
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+  }
+  let held=null;
+  cvMain.addEventListener("pointerdown",e=>{
+    if(e.pointerType!=="touch")return;
+    if(held!==null){e.stopImmediatePropagation();return}
+    if(!fingers.size&&(armedTx||armed||hit(cvMain,pt(cvMain,e)))){held=e.pointerId;return}
+    e.stopImmediatePropagation();
+    try{cvMain.setPointerCapture(e.pointerId)}catch(_){}
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});base=geometry();
+  },true);
+  cvMain.addEventListener("pointermove",e=>{
+    if(e.pointerType!=="touch"||held===e.pointerId)return;
+    e.stopImmediatePropagation();
+    if(!fingers.has(e.pointerId))return;
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const next=geometry(),before=cvMain.getBoundingClientRect();
+    if(fingers.size===2){zoom=clamp(zoom*next.d/base.d,minZoom,5);fitCanvas()}
+    const after=cvMain.getBoundingClientRect(),scale=after.width/before.width;
+    stage.scrollLeft+=after.left+(base.x-before.left)*scale-next.x;
+    stage.scrollTop+=after.top+(base.y-before.top)*scale-next.y;
+    base=next;
+  },true);
+  for(const event of ["pointerup","pointercancel"]){
+    cvMain.addEventListener(event,e=>{
+      if(e.pointerType!=="touch")return;
+      if(held===e.pointerId){held=null;return}
+      e.stopImmediatePropagation();
+      fingers.delete(e.pointerId);base=geometry();
+      if(!base)render();
+    },true);
+  }
+  window.addEventListener("orientationchange",()=>setTimeout(center,350));
+  songsEl.addEventListener("click",e=>{
+    if(e.target.closest("[data-bar],[data-act=bm],[data-act=bp]"))
+      songsEl.querySelectorAll("[data-bar]").forEach(b=>b.toggleAttribute("data-picked",+b.dataset.bar===barN));
+  });
+  return {refresh,onView,center};
+}
+
 function start(d){
   var saved=null;try{saved=JSON.parse(localStorage.getItem(LS))}catch(e){}
   state=migrate((d&&d.songs)?d:(saved&&saved.songs?saved:defaults()));
   recordWork();
+  if(installedPhone())phoneUI=mountPhone();
   syncInputs();buildSongs();render();setView("home");log(NAME()+" 준비 완료");
   say(SOLO?"패널을 눌러 열거나 적어 주세요. “보관함 열어줘”, “곡 추가해줘”, “1번 곡 A키로 바꿔줘”, “PDF 저장해줘”.":"패널을 눌러 열거나, 아래에 적어서 부탁해 주세요. 서랍 열기, 곡 추가, 송폼 수정, 키 변환, PDF 저장을 대신 해 드려요.");
   var ids=[];state.songs.forEach(function(s){s.images.forEach(function(r){ids.push(r.id)})});
