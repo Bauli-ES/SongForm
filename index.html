@@ -1094,7 +1094,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-68";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-69";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2521,18 +2521,19 @@ var CMD_END=/(줘|줘요|주세요|줄래|해|해요|해라|하자|할게|열어
 /* 이름 찾기: “헤이 + 이름”은 문장 어디에 있어도(앞에 다른 말이 붙어 들려도) 알아듣고, 이름만 부른 것은 말머리에 있을 때만 알아듣는다.
    음성 인식이 비슷한 소리로 받아 적는 경우(해이, 에이, 쟈비스, 저비스, Jarvis)도 함께 받는다. 돌려주는 값은 이름 뒤에 이어진 말이다. */
 function nameHit(text){
-  var w=names().map(function(x){return x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}).join("|"), J="자\\s*비\\s*스|쟈\\s*비\\s*스|저\\s*비\\s*스|자\\s*비\\s*쓰|j\\s*a\\s*r?\\s*v\\s*i\\s*s";
+  var w=names().map(function(x){return x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}).join("|"), J="[자쟈저차짜재]\\s*[비뷔]\\s*[스쓰즈]|j\\s*[ae]\\s*r?\\s*[vb]\\s*i\\s*s";
   var bare=names().some(function(n){return /^(자비스|jar?vis)$/i.test(n.replace(/\s/g,""))})?w+"|"+J:w, tail="[\\s,.!?~야아]*";
-  var re1=new RegExp("(?:헤이|해이|헤\\s이|에이|hey|hi)[\\s,.!?~]*(?:"+J+"|"+w+")"+tail,"ig"), m, last=null;
+  var jar=names().some(function(n){return /^(자비스|jar?vis)$/i.test(n.replace(/\s/g,""))});
+  var re1=new RegExp("(?:(?:헤이|해이|헤\\s이|에이|hey|hi|헤|해)[\\s,.!?~]*(?:"+J+"|"+w+")"+(jar?"|"+J:"")+")"+tail,"ig"), m, last=null;
   while((m=re1.exec(text))){last=m.index+m[0].length;if(!m[0].length)break}
   if(last!=null)return {rest:text.slice(last).trim()};
   m=new RegExp("^[\\s,]*(?:"+bare+")"+tail,"i").exec(text);
   return m?{rest:text.slice(m[0].length).trim()}:null;
 }
-var diag={srErr:"",last:""};
+var diag={srErr:"",last:"",log:[],part:""};
 function heardPhrase(text){
   text=String(text||"").trim();$("ask").value="";if(!text||talking)return;
-  diag.last=text.slice(-40);
+  diag.last=text.slice(-40);diag.log.push(text.slice(-60));if(diag.log.length>12)diag.log.shift();
   var m=nameHit(text), cmd=m?m.rest:text;
   if(m&&!cmd){
     // Speaking here aborts recognition and drops the next final result.
@@ -2574,7 +2575,7 @@ function goSleep(msg){
 /* ---------- 손뼉 두 번으로 부르기 (홈페이지에서만) ----------
    마이크 소리의 크기만 이 기기 안에서 잰다. 쉬는 동안에는 음성 인식을 켜지 않으므로 말소리가 밖으로 나가지 않는다.
    손뼉: 갑자기 커졌다가 0.15초 안에 잦아드는 소리. 0.16~0.9초 사이에 두 번이면 깨어난다. */
-var clap={on:false,stream:null,an:null,iv:0,floor:.004,h:[],cand:null,first:0,mute:0,seen:0,top:0,topT:0,uiT:0}, CLAP_ABS=[.012,.03,.08], CLAP_K=[3.5,5,8];
+var clap={on:false,stream:null,an:null,iv:0,floor:.004,h:[],cand:null,first:0,mute:0,seen:0,top:0,topT:0,uiT:0}, CLAP_ABS=[.01,.02,.06], CLAP_K=[2.5,3.5,6];
 /* 소리 한 토막(약 0.01초)의 가장 큰 값 pk를 받아 손뼉인지 가린다. 토막을 하나도 빠뜨리지 않고 받는다.
    기준은 주변 소음보다 몇 배 큰가로 잡는다: 마이크마다 들어오는 크기가 크게 달라서 고정된 값으로는 맞지 않는다. */
 function clapFeed(pk,now){
@@ -2599,7 +2600,8 @@ function clapFeed(pk,now){
     return;
   }
   if(pk>th&&pk>avg*3)clap.cand={t:now,pk:pk,sum:0,n:0};
-  else if(pk<th)clap.floor=clap.floor*.97+pk*.03;
+  else if(pk<clap.floor)clap.floor=clap.floor*.9+pk*.1;            // 주변 소음: 조용해지면 빨리 따라 내려가고
+  else if(pk<clap.floor*2)clap.floor=clap.floor*.995+pk*.005;      // 조금 큰 소리에는 아주 천천히만 올라간다 (말소리에 기준이 끌려 올라가지 않게)
 }
 function clapUi(pk){
   var m=$("clapBar");if(!m||view!=="set"&&pop!=="set")return;
@@ -2630,7 +2632,7 @@ function clapKick(){
   }
 }
 setInterval(clapKick,4000);document.addEventListener("pointerdown",clapKick,true);document.addEventListener("keydown",clapKick,true);
-window.__sfDiag=function(){return {v:VERSION,solo:SOLO,clap:state&&state.clap,on:clap.on,hold:!!clap.hold,ac:clap.ac?clap.ac.state:"none",top:+clap.top.toFixed(4),floor:+clap.floor.toFixed(4),seen:clap.seen,listening:listening,called:called,talking:talking,busy:busy,srErr:diag.srErr,last:diag.last,wake:state&&state.wake}};
+window.__sfDiag=function(){return {v:VERSION,solo:SOLO,clap:state&&state.clap,on:clap.on,hold:!!clap.hold,ac:clap.ac?clap.ac.state:"none",top:+clap.top.toFixed(4),floor:+clap.floor.toFixed(4),seen:clap.seen,listening:listening,called:called,talking:talking,busy:busy,srErr:diag.srErr,last:diag.last,log:diag.log,part:diag.part,th:+Math.max(CLAP_ABS[state.clapSens==null?1:state.clapSens],clap.floor*CLAP_K[state.clapSens==null?1:state.clapSens]).toFixed(4),wake:state&&state.wake}};
 function clapStart(byUser,quiet){
   if(clap.on||!SOLO)return Promise.resolve(clap.on);
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say("이 브라우저에서는 손뼉을 들을 수 없어요. 크롬에서 열어 주세요.");return Promise.resolve(false)}
@@ -2787,7 +2789,7 @@ use("dictation").then(function(d){
   try{
     var earlyT=0;
     d.onPartial(function(p){
-      var tx=(p&&p.text)||"";
+      var tx=(p&&p.text)||"";diag.part=tx.slice(-60);
       if(asleep()){                                         // 평소에는 들리는 말에 반응하지 않는다. 이름이 들릴 때만 곧바로 깨어난다
         if(!talking&&nameHit(tx)){wakeUp();$("heard").textContent="명령 대기 중";say("네, 말씀하세요.")}
         return;
