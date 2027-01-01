@@ -452,7 +452,7 @@ select.field:hover{border-color:var(--cy2)}.song select{width:74px}.lcard select
         <div class="sb">
         <div class="sr"><label class="lb" for="wake">부르는 이름<small>쉼표로 여러 개. 예: Javis, 자비스</small></label><div class="ct"><input class="field" id="wake" autocomplete="off" maxlength="40"></div></div>
         <div class="sr"><label class="lb" for="optVoice">목소리로 대답하기</label><div class="ct"><input class="sw" type="checkbox" id="optVoice"></div></div>
-        <div class="sr" id="rowClap"><label class="lb" for="optClap">손뼉 두 번으로 부르기<small>손뼉을 짝짝 치면 깨어나서, 그 뒤로는 말하는 대로 계속 들어요. 한동안 조용하면 다시 쉬어요</small></label><div class="ct"><input class="sw" type="checkbox" id="optClap"></div></div>
+        <div class="sr" id="rowClap"><label class="lb" for="optClap">손뼉 두 번으로 부르기<small>손뼉을 짝짝 치거나 “헤이 이름”으로 부르면 깨어나서, 그 뒤로는 말하는 대로 계속 들어요. “쉬어”라고 하거나 한동안 조용하면 다시 기다려요</small></label><div class="ct"><input class="sw" type="checkbox" id="optClap"></div></div>
         <div class="sr" id="rowClapS"><label class="lb" for="selClap">손뼉 알아듣는 정도<small>잘 안 깨어나면 “민감하게”, 다른 소리에 깨어나면 “둔하게”</small></label><div class="ct"><select class="field" id="selClap"><option value="0">민감하게</option><option value="1">보통</option><option value="2">둔하게</option></select></div></div>
         <div class="sr" id="rowClapM" style="display:block"><span class="lb">지금 마이크로 들어오는 소리<small id="clapInfo">꺼져 있어요.</small></span><div style="height:8px;margin-top:8px;border-radius:4px;background:rgba(128,128,128,.25);overflow:hidden"><i id="clapBar" style="display:block;height:100%;width:0;background:var(--cy);transition:width .12s"></i></div></div>
         <div class="sr"><label class="lb" for="optAuto">열자마자 듣고 있기<small>“헤이 이름”이라고 부르면 깨어나요. 부르기 전의 말은 흘려들어요</small></label><div class="ct"><input class="sw" type="checkbox" id="optAuto"></div></div>
@@ -1092,7 +1092,7 @@ function names(){var a=String(state&&state.wake||"코어").split(/[,\/]/).map(tr
 function NAME(){var a=names();return a.filter(function(x){return /[A-Za-z]/.test(x)})[0]||a[0]}
 function sect(v){return v==="home"?NAME()+" 화면":SECT[v]}
 var SECT={home:"첫 화면",work:"작업대",lib:"보관함",conti:"콘티 · 유튜브 링크",shelf:"서재",hist:"곡 기록",set:"설정",log:"작업 기록"};
-var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-65";
+var LS="sf-conti-v1", SOLO=!window.claude, VERSION="12.18-66";
 var imgs={};            // 이미지 id -> HTMLImageElement
 var state=null, dl=null, timer=0, pulse=0, energy=0, logs=[], pi=0, view="home";
 var cvMain=$("cv"), still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2206,7 +2206,7 @@ $("hlReset").addEventListener("click",function(){state.hlName="#7dff6b";state.hl
 $("teamOpen").addEventListener("click",function(){openTeam(null)});
 $("optClap").addEventListener("change",function(e){
   state.clap=e.target.checked;persist();
-  if(state.clap){if(listening&&dict){try{dict.stop()}catch(_){}}clapStart(true)}else{clapStop();micLabel();say("손뼉으로 부르기를 껐어요.")}
+  if(state.clap)clapStart(true);else{clapStop();if(listening&&dict&&!state.autoListen){try{dict.stop()}catch(_){}}micLabel();say("손뼉으로 부르기를 껐어요.")}
 });
 $("selClap").addEventListener("change",function(e){state.clapSens=+e.target.value;persist()});
 $("optAuto").addEventListener("change",function(e){state.autoListen=e.target.checked;persist();if(state.autoListen)autoListen();else if(listening&&dict){try{dict.stop()}catch(_){}}});
@@ -2503,9 +2503,9 @@ function heardPhrase(text){
     wakeUp();$("heard").textContent="명령 대기 중";say("네, 말씀하세요.");return;
   }
   if(m)wakeUp(true);
-  if((state.needWake||state.autoListen)&&!m&&!called){$("heard").textContent="들은 말: “"+text+"” (“헤이 "+NAME()+"”로 불러 주세요)";return}
+  if((state.needWake||state.autoListen||(state.clap&&clap.on))&&!m&&!called){$("heard").textContent=(state.clap&&clap.on)?standbyText():"들은 말: “"+text+"” (“헤이 "+NAME()+"”로 불러 주세요)";return}
   if(state.clap&&clap.on&&called){
-    if(/^(그만|이제\s*그만|됐어|됐어요|쉬어|쉬어도\s*돼|고마워|고마워요|끝|잘\s*자)[\s.!?~]*$/.test(cmd)){goSleep("네, 쉬고 있을게요. 손뼉을 두 번 치면 다시 들어요.");return}
+    if(/^(이제\s*|잠깐\s*|좀\s*)?(그만|그만\s*해|됐어요?|쉬어(라|요|줘)?|쉬어도\s*돼|쉬고\s*있어|쉬세요|대기(해|해\s*줘)?|고마워요?|끝|잘\s*자)[\s.!?~]*$/.test(cmd)){goSleep("네, 쉬고 있을게요. "+wakeHow());return}
     wakeUp(true);ask(cmd);return;   // 손뼉으로 깨운 동안에는 계속 깨어 있다
   }
   called=false;clearTimeout(calledT);ask(cmd);
@@ -2516,16 +2516,20 @@ function wakeUp(withCmd){
   called=true;if(!withCmd)pulse=1;clearTimeout(calledT);calledT=setTimeout(wakeExpire,state.clap&&clap.on?22000:14000);
   try{window.focus()}catch(e){}
   if(!withCmd)chime();
+  micLabel();if(state.clap&&clap.on&&!busy&&!talking)setMode("듣는 중");
 
 }
 function wakeExpire(){
   if(busy||talking){clearTimeout(calledT);calledT=setTimeout(wakeExpire,4000);return}   // 생각하거나 말하는 중에는 잠들지 않는다
-  if(state.clap&&clap.on){goSleep("쉬고 있을게요. 손뼉을 두 번 치면 다시 들어요.");return}
+  if(state.clap&&clap.on){goSleep("쉬고 있을게요. "+wakeHow());return}
   called=false;if(listening){idleMode();$("heard").textContent="호출 대기 중";say("다시 불러 주세요.")}
 }
+/* 쉬기: 대기 상태로 넘어간다. 컴퓨터에서는 음성 인식을 켜 둔 채 이름만 기다리고, 폰에서는 마이크를 나눠 쓰지 못해 손뼉만 기다린다 */
+function wakeHow(){return MOB?"손뼉을 두 번 치면 다시 들어요.":"손뼉을 두 번 치거나 “헤이 "+NAME()+"”라고 부르면 다시 들어요."}
+function standbyText(){return MOB?"손뼉 대기 중":"손뼉 · 이름 대기 중"}
 function goSleep(msg){
-  called=false;clearTimeout(calledT);if(listening&&dict){try{dict.stop()}catch(_){}}
-  $("heard").textContent="손뼉 대기 중";$("ask").value="";say(msg);micLabel();
+  called=false;clearTimeout(calledT);if(MOB&&listening&&dict){try{dict.stop()}catch(_){}}
+  $("heard").textContent=standbyText();$("ask").value="";say(msg);micLabel();if(!busy)setMode("대기");
 }
 /* ---------- 손뼉 두 번으로 부르기 (홈페이지에서만) ----------
    마이크 소리의 크기만 이 기기 안에서 잰다. 쉬는 동안에는 음성 인식을 켜지 않으므로 말소리가 밖으로 나가지 않는다.
@@ -2541,7 +2545,7 @@ function clapFeed(pk,now){
   if(now-clap.uiT>120){clap.uiT=now;clapUi(pk)}
   if(now<clap.mute||talking){clap.cand=null;clap.first=0;return}
   var th=Math.max(CLAP_ABS[sens],clap.floor*CLAP_K[sens]);
-  if(clap.first&&now-clap.first>1000&&!clap.cand){clap.first=0;if(!listening)$("heard").textContent="손뼉 대기 중"}
+  if(clap.first&&now-clap.first>1000&&!clap.cand){clap.first=0;if(!called)$("heard").textContent=standbyText()}
   if(clap.cand){
     var c=clap.cand;if(pk>c.pk&&now-c.t<60)c.pk=pk;
     if(now-c.t>=120){c.sum+=pk;c.n++}
@@ -2550,7 +2554,7 @@ function clapFeed(pk,now){
       if(c.n&&c.sum/c.n>c.pk*.5){clap.first=0;return}               // 길게 이어지는 소리(말, 음악)는 손뼉이 아니다
       clap.seen++;
       if(clap.first&&c.t-clap.first>150&&c.t-clap.first<1000){clap.first=0;clapWake()}
-      else{clap.first=c.t;if(!listening){pulse=.5;$("heard").textContent="손뼉 한 번 들었어요… 한 번 더"}}
+      else{clap.first=c.t;if(!called){pulse=.5;$("heard").textContent="손뼉 한 번 들었어요… 한 번 더"}}
     }
     return;
   }
@@ -2565,6 +2569,7 @@ function clapUi(pk){
 function clapWake(){
   clap.mute=performance.now()+450;   // 알림 소리를 손뼉으로 잘못 듣지 않게 잠깐 쉰다
   if(called&&listening){wakeUp(true);pulse=1;return}
+  try{if(dict&&dict.cut&&listening)dict.cut()}catch(e){}   // 손뼉 전에 듣던 말은 버린다
   wakeUp();$("heard").textContent="명령 대기 중";say("네, 말씀하세요.");
   if(MOB)clapPause();
   if(dict&&!listening){quietMic=true;dict.start().then(function(){setTimeout(function(){quietMic=false},1500)},function(){quietMic=false;say("음성 인식을 켜지 못했어요. 아래 ‘듣기 시작’을 한 번 눌러 주세요.")})}
@@ -2587,7 +2592,8 @@ function clapStart(byUser,quiet){
     clap.src.connect(clap.an);clap.an.connect(clap.mu);clap.mu.connect(ac.destination);   // 소리는 내보내지 않고 크기만 잰다
     clap.floor=.004;clap.h=[];clap.cand=null;clap.first=0;clap.top=0;clap.on=true;micLabel();
     clearInterval(clap.iv);clap.iv=setInterval(function(){clapUi(0)},700);
-    if(!quiet){$("heard").textContent="손뼉 대기 중";say(byUser?"손뼉을 두 번 치면 깨어나요. 그 뒤로는 말씀만 하시면 돼요.":"손뼉을 두 번 치면 깨어나요.")}
+    if(!MOB&&dict&&!listening){quietMic=true;dict.start().then(function(){setTimeout(function(){quietMic=false},1500)},function(){quietMic=false})}
+    if(!quiet){$("heard").textContent=standbyText();say((MOB?"손뼉을 두 번 치면 깨어나요.":"손뼉을 두 번 치거나 “헤이 "+NAME()+"”라고 부르면 깨어나요.")+(byUser?" 그 뒤로는 말씀만 하시면 되고, “쉬어”라고 하면 다시 기다려요.":""))}
     return true;
   },function(){
     if(byUser){state.clap=false;persist();$("optClap").checked=false;say("마이크를 허용하지 않아서 손뼉을 들을 수 없어요. 주소창 왼쪽의 자물쇠에서 마이크를 ‘허용’으로 바꾼 뒤 다시 켜 주세요.")}
@@ -2603,7 +2609,7 @@ function clapStop(){
 function micLabel(){
   var b=$("btnMic");if(!b)return;
   b.classList.toggle("live",listening||clap.on);
-  b.textContent=listening?((state&&state.clap&&clap.on)?"듣는 중 · 쉬기":(state&&(state.needWake||state.autoListen))?"부르기 대기 · 멈추기":"듣는 중 · 멈추기"):clap.on?"손뼉 대기 · 끄기":"듣기 시작";b.title=b.textContent;
+  b.textContent=(state&&state.clap&&clap.on)?(called?"듣는 중 · 쉬기":"부르기 대기 · 끄기"):listening?((state&&(state.needWake||state.autoListen))?"부르기 대기 · 멈추기":"듣는 중 · 멈추기"):"듣기 시작";b.title=b.textContent;
 }
 function chime(){
   try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;var ac=chime.ac||(chime.ac=new AC()), t=ac.currentTime;
@@ -2733,17 +2739,25 @@ use("dictation").then(function(d){
       var tx=(p&&p.text)||"";vox.mic=1;if(listening){$("heard").textContent="듣는 중…";$("ask").value=tx}
       clearTimeout(earlyT);if(called)wakeUp(true);
       /* 말끝이 “~해줘”처럼 명령으로 끝나고 0.55초 동안 더 말이 없으면 바로 실행한다 (홈페이지에서만) */
-      if(SOLO&&d.cut&&listening&&!busy&&!talking&&CMD_END.test(tx))earlyT=setTimeout(function(){if(busy||talking)return;d.cut();heardPhrase(tx)},550);
+      if(SOLO&&d.cut&&listening&&!busy&&!talking&&(called||!(state.clap&&clap.on))&&CMD_END.test(tx))earlyT=setTimeout(function(){if(busy||talking)return;d.cut();heardPhrase(tx)},550);
     });
     d.onFinal(function(p){clearTimeout(earlyT);heardPhrase(p&&p.text)});
-    d.onState(function(s){listening=!!s&&s.state==="listening";micLabel();if(!listening){called=false;clearTimeout(calledT);if(clap.on&&!busy)$("heard").textContent="손뼉 대기 중";if(clap.hold)setTimeout(clapResume,300)}if(!busy)idleMode();
+    d.onState(function(s){listening=!!s&&s.state==="listening";micLabel();if(!listening){called=false;clearTimeout(calledT);if(clap.on&&!busy)$("heard").textContent=standbyText();if(clap.hold)setTimeout(clapResume,300)}if(!busy)idleMode();
       if(listening&&autoHint&&state){autoHint=false;say("“헤이 "+NAME()+"”라고 부르면 깨어나요.")}});
-    (function wait(){if(!state){setTimeout(wait,300);return}if(SOLO)setTimeout(function(){if(state.clap)clapStart(false);else autoListen()},700)})();
+    (function wait(){if(!state){setTimeout(wait,300);return}if(SOLO)setTimeout(function(){
+        if(state.clap){clapStart(false);return}
+        if(state.clap==null&&navigator.permissions&&navigator.permissions.query){
+          navigator.permissions.query({name:"microphone"}).then(function(r){
+            if(r&&r.state==="granted"){state.clap=true;persist();$("optClap").checked=true;clapStart(false)}else autoListen()},function(){autoListen()});
+          return;
+        }
+        autoListen();
+      },700)})();
   }catch(e){}
   b.addEventListener("click",function(){
     if(SOLO&&state&&state.clap){
-      if(listening){goSleep("쉬고 있을게요. 손뼉을 두 번 치면 다시 들어요.");return}
-      if(clap.on){clapStop();micLabel();$("heard").textContent="";say("손뼉 듣기를 껐어요. 이 단추를 누르면 다시 켜져요.");return}
+      if(called){goSleep("쉬고 있을게요. "+wakeHow());return}
+      if(clap.on){clapStop();if(listening){try{d.stop()}catch(_){}}micLabel();$("heard").textContent="";say("듣기를 모두 껐어요. 이 단추를 누르면 다시 켜져요.");return}
       clapStart(true);return;
     }
     if(listening){try{d.stop()}catch(_){}return}
